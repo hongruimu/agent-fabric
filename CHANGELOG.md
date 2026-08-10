@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Add generic OpenSpec change/spec templates, GSD-style phase templates, and agent workflow handoff templates.
 - Document the portable Agent Fabric layer model and runtime-generation contract.
+- Add `agent-fabric doctor` source validation and inspectable `agent-fabric verify --list` verification suites.
 
 ## [0.1.0] - 2026-08-10
 

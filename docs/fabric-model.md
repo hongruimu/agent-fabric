@@ -45,6 +45,16 @@ Runtime files are generated artifacts:
 
 Do not treat generated runtime instructions as source of truth. Update `agent-workflow/agents.json`, then run `agent-fabric generate` and `agent-fabric verify`.
 
+## Validation
+
+Agent Fabric separates source validation from generated artifact drift checks:
+
+- `agent-fabric doctor --target .` validates the Agent Registry, quality policies, phase wrappers, required templates, and runtime frontmatter when generated files already exist.
+- `agent-fabric verify --target .` runs `doctor` first, then compares generated runtime outputs with the files on disk.
+- `agent-fabric verify --list --target .` prints the verification suite without running it.
+
+This mirrors the ACGN workflow lesson that source contracts and runtime artifacts need separate checks: source files should be valid before generation, and generated runtime files should be reproducible after generation.
+
 ## Lifecycle
 
 1. Initialize the fabric with `agent-fabric init`.

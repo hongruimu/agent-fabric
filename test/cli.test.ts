@@ -80,6 +80,7 @@ test('init generates portable workflow files', () => {
   assert.ok(existsSync(join(target, '.planning/STATE.md')));
   assert.ok(existsSync(join(target, 'tools/agent-workflow-verify.sh')));
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /demo-web-agent/);
+  assert.match(readFileSync(join(target, 'tools/agent-workflow-verify.sh'), 'utf8'), /--list/);
 });
 
 test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
@@ -146,10 +147,61 @@ test('verify detects generated runtime drift', () => {
   assert.match(result.stderr, /DRIFT AGENTS.md/);
 });
 
+test('doctor validates workflow sources after init', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-doctor-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+
+  const output = run(['doctor', '--target', target]);
+
+  assert.match(output, /OK agent-workflow\/agents.json/);
+  assert.match(output, /OK agent-workflow\/policies.json/);
+  assert.match(output, /OK agent-workflow\/phase-wrappers.json/);
+  assert.match(output, /OK agent-workflow templates/);
+});
+
+test('doctor rejects invalid project source shape', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-doctor-invalid-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  const registryPath = join(target, 'agent-workflow/agents.json');
+  const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
+  delete registry.projects.web.writeScope;
+  writeFileSync(registryPath, JSON.stringify(registry, null, 2));
+
+  const result = runFailure(['doctor', '--target', target]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /projects.web.writeScope must be a non-empty array/);
+});
+
+test('doctor detects generated Claude agent name drift when runtime files exist', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-doctor-frontmatter-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  run(['generate', '--target', target, '--runtime', 'claude']);
+  const agentPath = join(target, '.claude/agents/demo-web-agent.md');
+  const content = readFileSync(agentPath, 'utf8').replace('name: demo-web-agent', 'name: drifted-agent');
+  writeFileSync(agentPath, content);
+
+  const result = runFailure(['doctor', '--target', target]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /projects.web.runtimeAgentFile name must be demo-web-agent/);
+});
+
+test('verify can list its verification suite', () => {
+  const output = run(['verify', '--list']);
+
+  assert.match(output, /agent-fabric doctor --target/);
+  assert.match(output, /runtime drift check/);
+});
+
 test('help documents commands', () => {
   const output = run(['--help']);
 
   assert.match(output, /agent-fabric init/);
   assert.match(output, /agent-fabric generate/);
+  assert.match(output, /agent-fabric doctor/);
   assert.match(output, /agent-fabric verify/);
 });

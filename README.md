@@ -82,11 +82,27 @@ Outputs:
 
 ### `verify`
 
-Checks generated runtime files for drift:
+Runs source validation and checks generated runtime files for drift:
 
 ```bash
 agent-fabric verify --target .
+agent-fabric verify --list --target .
 ```
+
+### `doctor`
+
+Validates Agent Fabric source files before runtime generation:
+
+```bash
+agent-fabric doctor --target .
+```
+
+Checks include:
+
+- `agent-workflow/agents.json` registry shape, scopes, runtime agent metadata, and required lists.
+- `agent-workflow/policies.json` risk levels, quality gates, and tool-layer metadata.
+- `agent-workflow/phase-wrappers.json` lifecycle inputs, outputs, and required gates.
+- Required OpenSpec, planning, workflow, and handoff templates.
 
 ## Example Config
 
@@ -100,6 +116,7 @@ Agent Fabric abstracts four project-local layers:
 - `openspec/`: facts, change intent, designs, tasks, and stable specs.
 - `.planning/`: GSD-style execution state, plans, verification evidence, and summaries.
 - Runtime files: generated Claude, Codex, and Gemini instructions.
+- Validation: `doctor` checks source contracts; `verify` adds generated runtime drift checks.
 
 See `docs/fabric-model.md` for the full model and portability rules.
 

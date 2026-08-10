@@ -1,0 +1,45 @@
+{
+  "name": "agent-fabric",
+  "version": "0.1.0",
+  "description": "Portable agent workflow toolkit for OpenSpec, GSD-style planning, Superpowers quality gates, and multi-runtime agent instructions.",
+  "type": "module",
+  "bin": {
+    "agent-fabric": "./src/cli.ts",
+    "agentfabric": "./src/cli.ts"
+  },
+  "scripts": {
+    "ci": "npm run verify",
+    "test": "node --no-warnings --experimental-strip-types --test test/*.test.ts",
+    "verify": "npm test && node --no-warnings --experimental-strip-types src/cli.ts --help"
+  },
+  "keywords": [
+    "agents",
+    "agent-workflow",
+    "openspec",
+    "gsd",
+    "superpowers",
+    "codex",
+    "gemini",
+    "claude",
+    "workflow"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hongruimu/agent-fabric.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hongruimu/agent-fabric/issues"
+  },
+  "homepage": "https://github.com/hongruimu/agent-fabric#readme",
+  "files": [
+    "src",
+    "examples",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "license": "MIT"
+}

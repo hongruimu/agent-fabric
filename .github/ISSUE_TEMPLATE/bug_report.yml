@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a reproducible problem in Agent Fabric
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping improve Agent Fabric. Please include enough detail for maintainers to reproduce the issue.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What happened, and what did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Provide commands, config snippets, and generated files when possible.
+      placeholder: |
+        1. Run `agent-fabric ...`
+        2. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Node.js version, OS, package version, and runtime target.
+      placeholder: |
+        - Node.js:
+        - OS:
+        - Agent Fabric:
+        - Runtime: Claude / Codex / Gemini
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or output
+      render: shell

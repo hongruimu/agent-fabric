@@ -1,0 +1,37 @@
+{
+  "project": {
+    "name": "demo-app",
+    "description": "Demo multi-project workspace",
+    "docsDir": "docs"
+  },
+  "projects": [
+    {
+      "id": "web",
+      "displayName": "Demo Web",
+      "agentName": "demo-web-agent",
+      "root": "apps/web",
+      "purpose": "Web frontend",
+      "stack": "react-vite-typescript",
+      "writeScope": ["apps/web/**"],
+      "protectedScope": ["apps/api/**"],
+      "readBefore": ["docs/architecture/web.md"],
+      "verifyCommands": ["npm run lint --workspace apps/web"],
+      "constraints": ["Keep UI changes inside apps/web."],
+      "completionReport": ["Changed files", "Verification evidence"]
+    },
+    {
+      "id": "api",
+      "displayName": "Demo API",
+      "agentName": "demo-api-agent",
+      "root": "apps/api",
+      "purpose": "Backend API",
+      "stack": "node-fastify-typescript",
+      "writeScope": ["apps/api/**"],
+      "protectedScope": ["apps/web/**"],
+      "readBefore": ["docs/architecture/api.md"],
+      "verifyCommands": ["npm test --workspace apps/api"],
+      "constraints": ["Keep API changes inside apps/api."],
+      "completionReport": ["Changed files", "API contract changes"]
+    }
+  ]
+}

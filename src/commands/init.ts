@@ -1,0 +1,59 @@
+import { chmodSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { buildRegistry, readConfig } from '../core/config.ts';
+import { fail } from '../core/errors.ts';
+import { writeJson, writeText } from '../core/files.ts';
+import { defaultPhaseWrappers, defaultPolicies } from '../core/policies.ts';
+import type { ParsedArgs } from '../types.ts';
+import {
+  renderAgentWorkflowReadme,
+  renderImplementationLogTemplate,
+  renderOpenSpecConfig,
+  renderOpenSpecDesignTemplate,
+  renderOpenSpecProject,
+  renderOpenSpecProposalTemplate,
+  renderOpenSpecSpecTemplate,
+  renderOpenSpecTasksTemplate,
+  renderPhaseHandoffTemplate,
+  renderPlanningContextTemplate,
+  renderPlanningPlanTemplate,
+  renderPlanningProject,
+  renderPlanningReadme,
+  renderPlanningRoadmap,
+  renderPlanningState,
+  renderPlanningSummaryTemplate,
+  renderPlanningUatTemplate,
+  renderPlanningVerificationTemplate,
+  renderVerifyScript,
+} from '../templates/index.ts';
+
+export function initProject(args: ParsedArgs): void {
+  const configPath = args.config ? resolve(args.config) : fail('--config is required for init');
+  const target = resolve(args.target ?? '.');
+  const config = readConfig(configPath);
+  const registry = buildRegistry(config);
+
+  writeJson(target, 'agent-workflow/agents.json', registry);
+  writeJson(target, 'agent-workflow/policies.json', defaultPolicies());
+  writeJson(target, 'agent-workflow/phase-wrappers.json', defaultPhaseWrappers());
+  writeText(target, 'agent-workflow/README.md', renderAgentWorkflowReadme(config));
+  writeText(target, 'agent-workflow/templates/implementation-log.md', renderImplementationLogTemplate());
+  writeText(target, 'agent-workflow/templates/phase-handoff.md', renderPhaseHandoffTemplate());
+  writeText(target, 'openspec/config.yaml', renderOpenSpecConfig(config));
+  writeText(target, 'openspec/project.md', renderOpenSpecProject(config));
+  writeText(target, 'openspec/changes/_template/proposal.md', renderOpenSpecProposalTemplate());
+  writeText(target, 'openspec/changes/_template/design.md', renderOpenSpecDesignTemplate());
+  writeText(target, 'openspec/changes/_template/tasks.md', renderOpenSpecTasksTemplate());
+  writeText(target, 'openspec/specs/_template/spec.md', renderOpenSpecSpecTemplate());
+  writeText(target, '.planning/README.md', renderPlanningReadme());
+  writeText(target, '.planning/PROJECT.md', renderPlanningProject(config));
+  writeText(target, '.planning/STATE.md', renderPlanningState(config));
+  writeText(target, '.planning/ROADMAP.md', renderPlanningRoadmap());
+  writeText(target, '.planning/phases/_template/CONTEXT.md', renderPlanningContextTemplate());
+  writeText(target, '.planning/phases/_template/PLAN.md', renderPlanningPlanTemplate());
+  writeText(target, '.planning/phases/_template/SUMMARY.md', renderPlanningSummaryTemplate());
+  writeText(target, '.planning/phases/_template/UAT.md', renderPlanningUatTemplate());
+  writeText(target, '.planning/phases/_template/VERIFICATION.md', renderPlanningVerificationTemplate());
+  writeText(target, 'tools/agent-workflow-verify.sh', renderVerifyScript());
+  chmodSync(join(target, 'tools/agent-workflow-verify.sh'), 0o755);
+}

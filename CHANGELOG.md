@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Document the portable Agent Fabric layer model and runtime-generation contract.
 - Add `agent-fabric doctor` source validation and inspectable `agent-fabric verify --list` verification suites.
 - Add runtime preview generation with `generate --stdout` and Claude single-agent filtering with `--agent`.
+- Refactor CLI internals into command, core, runtime, and template modules while preserving behavior.
 
 ## [0.1.0] - 2026-08-10
 

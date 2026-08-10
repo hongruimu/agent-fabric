@@ -74,3 +74,13 @@ This mirrors the ACGN workflow lesson that source contracts and runtime artifact
 - Keep OpenSpec focused on facts and behavior, not transient execution notes.
 - Keep `.planning/` focused on execution state and handoff context.
 - Keep quality gates evidence-based: no completion claim without recorded checks or a documented reason.
+
+## Implementation Layout
+
+The CLI is organized around the Fabric model:
+
+- `src/commands/`: command handlers for init, generate, doctor, and verify.
+- `src/core/`: config loading, registry construction, policy defaults, source validation, file writing, and shared errors.
+- `src/runtimes/`: runtime adapters for Claude, Codex, and Gemini plus shared rendering helpers.
+- `src/templates/`: workflow, OpenSpec, and planning template packs.
+- `src/types.ts`: shared public data shapes used across modules.

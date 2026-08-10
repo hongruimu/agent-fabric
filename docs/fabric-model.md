@@ -51,6 +51,8 @@ Runtime generation supports two modes: write generated files to disk, or preview
 
 Agent Fabric separates source validation from generated artifact drift checks:
 
+- `agent-fabric schema` prints the JSON Schema for `agent-fabric.config.json`; the same schema is stored in `schemas/agent-fabric.schema.json` for editor integration.
+- `agent-fabric doctor --config agent-fabric.config.json` validates a config before initialization.
 - `agent-fabric doctor --target .` validates the Agent Registry, quality policies, phase wrappers, required templates, and runtime frontmatter when generated files already exist.
 - `agent-fabric verify --target .` runs `doctor` first, then compares generated runtime outputs with the files on disk.
 - `agent-fabric verify --list --target .` prints the verification suite without running it.

@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Add `agent-fabric doctor` source validation and inspectable `agent-fabric verify --list` verification suites.
 - Add runtime preview generation with `generate --stdout` and Claude single-agent filtering with `--agent`.
 - Refactor CLI internals into command, core, runtime, and template modules while preserving behavior.
+- Add config JSON Schema output with `agent-fabric schema` and pre-init config validation through `doctor --config`.
 
 ## [0.1.0] - 2026-08-10
 

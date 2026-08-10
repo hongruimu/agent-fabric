@@ -35,6 +35,7 @@
     "src",
     "examples",
     "docs",
+    "schemas",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"

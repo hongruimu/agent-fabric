@@ -1,10 +1,12 @@
 import { resolve } from 'node:path';
+import { collectConfigReport } from '../core/config.ts';
 import { collectDoctorReport } from '../core/doctor.ts';
 import type { ParsedArgs } from '../types.ts';
 
 export function doctorProject(args: ParsedArgs): void {
-  const target = resolve(args.target ?? '.');
-  const report = collectDoctorReport(target);
+  const report = args.config
+    ? collectConfigReport(resolve(args.config))
+    : collectDoctorReport(resolve(args.target ?? '.'));
 
   if (report.errors.length > 0) {
     for (const error of report.errors) {

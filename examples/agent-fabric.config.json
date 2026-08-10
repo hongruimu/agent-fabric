@@ -1,4 +1,5 @@
 {
+  "$schema": "../schemas/agent-fabric.schema.json",
   "project": {
     "name": "demo-app",
     "description": "Demo multi-project workspace",

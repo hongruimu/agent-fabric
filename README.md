@@ -30,6 +30,8 @@ node --experimental-strip-types src/cli.ts verify --target /tmp/demo-agent-fabri
 Once installed as a package, the intended UX is:
 
 ```bash
+agent-fabric schema > agent-fabric.schema.json
+agent-fabric doctor --config agent-fabric.config.json
 agent-fabric init --config agent-fabric.config.json --target .
 agent-fabric generate --runtime all --target .
 agent-fabric verify --target .
@@ -84,6 +86,22 @@ Outputs:
 
 Use `--stdout` to preview generated output without writing files. Use `--agent <project|agent>` with `--runtime claude` to preview or write a single Claude agent file.
 
+### `schema`
+
+Prints the JSON Schema for `agent-fabric.config.json`:
+
+```bash
+agent-fabric schema > agent-fabric.schema.json
+```
+
+The published schema is also available at `schemas/agent-fabric.schema.json`. Add a `$schema` field to your config for editor autocomplete:
+
+```json
+{
+  "$schema": "./schemas/agent-fabric.schema.json"
+}
+```
+
 ### `verify`
 
 Runs source validation and checks generated runtime files for drift:
@@ -98,11 +116,13 @@ agent-fabric verify --list --target .
 Validates Agent Fabric source files before runtime generation:
 
 ```bash
+agent-fabric doctor --config agent-fabric.config.json
 agent-fabric doctor --target .
 ```
 
 Checks include:
 
+- `agent-fabric.config.json` shape when `--config` is provided.
 - `agent-workflow/agents.json` registry shape, scopes, runtime agent metadata, and required lists.
 - `agent-workflow/policies.json` risk levels, quality gates, and tool-layer metadata.
 - `agent-workflow/phase-wrappers.json` lifecycle inputs, outputs, and required gates.

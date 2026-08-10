@@ -83,6 +83,40 @@ test('init generates portable workflow files', () => {
   assert.match(readFileSync(join(target, 'tools/agent-workflow-verify.sh'), 'utf8'), /--list/);
 });
 
+test('schema prints the Agent Fabric config JSON schema', () => {
+  const output = run(['schema']);
+  const schema = JSON.parse(output);
+  const schemaFile = JSON.parse(readFileSync(join(root, 'schemas/agent-fabric.schema.json'), 'utf8'));
+
+  assert.equal(schema.title, 'Agent Fabric Config');
+  assert.deepEqual(schema.required, ['project', 'projects']);
+  assert.equal(schema.properties.projects.items.required.includes('agentName'), true);
+  assert.deepEqual(schema, schemaFile);
+  assert.match(readFileSync(join(root, 'schemas/agent-fabric.schema.json'), 'utf8'), /Agent Fabric Config/);
+});
+
+test('doctor validates config files before init', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-config-doctor-'));
+  const configPath = writeConfig(target);
+
+  const output = run(['doctor', '--config', configPath]);
+
+  assert.match(output, /OK agent-fabric config/);
+});
+
+test('doctor rejects invalid config files before init', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-config-doctor-invalid-'));
+  const configPath = writeConfig(target);
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
+  config.projects[0].verifyCommands = [];
+  writeFileSync(configPath, JSON.stringify(config, null, 2));
+
+  const result = runFailure(['doctor', '--config', configPath]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /projects.web.verifyCommands must be a non-empty array/);
+});
+
 test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-templates-'));
   const configPath = writeConfig(target);
@@ -251,6 +285,7 @@ test('help documents commands', () => {
   const output = run(['--help']);
 
   assert.match(output, /agent-fabric init/);
+  assert.match(output, /agent-fabric schema/);
   assert.match(output, /agent-fabric generate/);
   assert.match(output, /agent-fabric doctor/);
   assert.match(output, /agent-fabric verify/);

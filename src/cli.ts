@@ -2,6 +2,7 @@
 import { doctorProject } from './commands/doctor.ts';
 import { generateRuntime } from './commands/generate.ts';
 import { initProject } from './commands/init.ts';
+import { printSchema } from './commands/schema.ts';
 import { verifyRuntime } from './commands/verify.ts';
 import { fail } from './core/errors.ts';
 import type { ParsedArgs, Runtime } from './types.ts';
@@ -24,6 +25,9 @@ function main(): void {
       return;
     case 'doctor':
       doctorProject(args);
+      return;
+    case 'schema':
+      printSchema();
       return;
     case 'verify':
       verifyRuntime(args);
@@ -88,7 +92,7 @@ function requireValue(flag: string, value: string | undefined): string {
 }
 
 function printHelp(): void {
-  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
+  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric schema\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric doctor --config <file>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
 }
 
 main();

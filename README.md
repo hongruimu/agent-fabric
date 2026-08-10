@@ -44,11 +44,23 @@ Generates portable workflow files:
 - `agent-workflow/agents.json`
 - `agent-workflow/policies.json`
 - `agent-workflow/phase-wrappers.json`
+- `agent-workflow/templates/implementation-log.md`
+- `agent-workflow/templates/phase-handoff.md`
 - `openspec/config.yaml`
 - `openspec/project.md`
+- `openspec/changes/_template/proposal.md`
+- `openspec/changes/_template/design.md`
+- `openspec/changes/_template/tasks.md`
+- `openspec/specs/_template/spec.md`
+- `.planning/README.md`
 - `.planning/PROJECT.md`
 - `.planning/STATE.md`
 - `.planning/ROADMAP.md`
+- `.planning/phases/_template/CONTEXT.md`
+- `.planning/phases/_template/PLAN.md`
+- `.planning/phases/_template/SUMMARY.md`
+- `.planning/phases/_template/UAT.md`
+- `.planning/phases/_template/VERIFICATION.md`
 - `tools/agent-workflow-verify.sh`
 
 ### `generate`
@@ -79,6 +91,17 @@ agent-fabric verify --target .
 ## Example Config
 
 See `examples/agent-fabric.config.json` for the current config shape.
+
+## Fabric Model
+
+Agent Fabric abstracts four project-local layers:
+
+- `agent-workflow/`: agent boundaries, quality gates, phase wrappers, and handoff templates.
+- `openspec/`: facts, change intent, designs, tasks, and stable specs.
+- `.planning/`: GSD-style execution state, plans, verification evidence, and summaries.
+- Runtime files: generated Claude, Codex, and Gemini instructions.
+
+See `docs/fabric-model.md` for the full model and portability rules.
 
 ## Development
 

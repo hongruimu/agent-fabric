@@ -4,6 +4,13 @@ All notable changes to Agent Fabric will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows semantic versioning once a stable release line is published.
 
+## [Unreleased]
+
+### Added
+
+- Add generic OpenSpec change/spec templates, GSD-style phase templates, and agent workflow handoff templates.
+- Document the portable Agent Fabric layer model and runtime-generation contract.
+
 ## [0.1.0] - 2026-08-10
 
 ### Added

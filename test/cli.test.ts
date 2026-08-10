@@ -82,6 +82,43 @@ test('init generates portable workflow files', () => {
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /demo-web-agent/);
 });
 
+test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-templates-'));
+  const configPath = writeConfig(target);
+
+  run(['init', '--config', configPath, '--target', target]);
+
+  const expectedFiles = [
+    'agent-workflow/templates/implementation-log.md',
+    'agent-workflow/templates/phase-handoff.md',
+    'openspec/changes/_template/proposal.md',
+    'openspec/changes/_template/design.md',
+    'openspec/changes/_template/tasks.md',
+    'openspec/specs/_template/spec.md',
+    '.planning/README.md',
+    '.planning/phases/_template/CONTEXT.md',
+    '.planning/phases/_template/PLAN.md',
+    '.planning/phases/_template/SUMMARY.md',
+    '.planning/phases/_template/UAT.md',
+    '.planning/phases/_template/VERIFICATION.md',
+  ];
+
+  for (const expectedFile of expectedFiles) {
+    assert.ok(existsSync(join(target, expectedFile)), `${expectedFile} should exist`);
+  }
+
+  const policies = readFileSync(join(target, 'agent-workflow/policies.json'), 'utf8');
+  const wrappers = readFileSync(join(target, 'agent-workflow/phase-wrappers.json'), 'utf8');
+  const proposal = readFileSync(join(target, 'openspec/changes/_template/proposal.md'), 'utf8');
+  const plan = readFileSync(join(target, '.planning/phases/_template/PLAN.md'), 'utf8');
+
+  assert.match(policies, /superpowers/);
+  assert.match(wrappers, /openspec.proposal/);
+  assert.match(proposal, /Problem/);
+  assert.match(plan, /Verification Strategy/);
+  assert.doesNotMatch(`${policies}\n${wrappers}\n${proposal}\n${plan}`, /ACGN|acgn/);
+});
+
 test('generate creates Claude, Codex, and Gemini runtime files', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-generate-'));
   const configPath = writeConfig(target);

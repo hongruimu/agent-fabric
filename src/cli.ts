@@ -131,11 +131,23 @@ function initProject(args: ParsedArgs): void {
   writeJson(target, 'agent-workflow/policies.json', defaultPolicies());
   writeJson(target, 'agent-workflow/phase-wrappers.json', defaultPhaseWrappers());
   writeText(target, 'agent-workflow/README.md', renderAgentWorkflowReadme(config));
+  writeText(target, 'agent-workflow/templates/implementation-log.md', renderImplementationLogTemplate());
+  writeText(target, 'agent-workflow/templates/phase-handoff.md', renderPhaseHandoffTemplate());
   writeText(target, 'openspec/config.yaml', renderOpenSpecConfig(config));
   writeText(target, 'openspec/project.md', renderOpenSpecProject(config));
+  writeText(target, 'openspec/changes/_template/proposal.md', renderOpenSpecProposalTemplate());
+  writeText(target, 'openspec/changes/_template/design.md', renderOpenSpecDesignTemplate());
+  writeText(target, 'openspec/changes/_template/tasks.md', renderOpenSpecTasksTemplate());
+  writeText(target, 'openspec/specs/_template/spec.md', renderOpenSpecSpecTemplate());
+  writeText(target, '.planning/README.md', renderPlanningReadme());
   writeText(target, '.planning/PROJECT.md', renderPlanningProject(config));
   writeText(target, '.planning/STATE.md', renderPlanningState(config));
   writeText(target, '.planning/ROADMAP.md', renderPlanningRoadmap());
+  writeText(target, '.planning/phases/_template/CONTEXT.md', renderPlanningContextTemplate());
+  writeText(target, '.planning/phases/_template/PLAN.md', renderPlanningPlanTemplate());
+  writeText(target, '.planning/phases/_template/SUMMARY.md', renderPlanningSummaryTemplate());
+  writeText(target, '.planning/phases/_template/UAT.md', renderPlanningUatTemplate());
+  writeText(target, '.planning/phases/_template/VERIFICATION.md', renderPlanningVerificationTemplate());
   writeText(target, 'tools/agent-workflow-verify.sh', renderVerifyScript());
   chmodSync(join(target, 'tools/agent-workflow-verify.sh'), 0o755);
 }
@@ -288,19 +300,50 @@ function defaultPolicies(): object {
     version: 1,
     principles: [
       'OpenSpec stores facts and change intent.',
-      'Planning state is stored in .planning/.',
-      'Quality gates must produce verification evidence.',
+      'GSD-style planning state is stored in .planning/.',
+      'Superpowers-style quality gates must produce verification evidence.',
+      'Runtime instructions are generated artifacts, not the source of truth.',
     ],
+    tooling: {
+      openspec: {
+        role: 'facts and change intent layer',
+        requiredArtifacts: ['proposal', 'design', 'tasks', 'spec_delta'],
+      },
+      gsd: {
+        role: 'execution planning and handoff state layer',
+        requiredArtifacts: ['context', 'plan', 'summary', 'uat', 'verification'],
+      },
+      superpowers: {
+        role: 'quality-gate discipline layer',
+        requiredEvidence: ['decision_trace', 'test_or_check_output', 'completion_summary'],
+      },
+    },
     riskLevels: {
-      low: ['verification_before_completion'],
-      standard: ['brainstorming', 'implementation_plan', 'verification_before_completion'],
-      high: ['brainstorming', 'implementation_plan', 'requesting_code_review', 'verification_before_completion'],
+      low: ['verification.before_completion'],
+      standard: ['discovery.brainstorming', 'planning.implementation_plan', 'verification.before_completion'],
+      high: ['discovery.brainstorming', 'planning.implementation_plan', 'review.request_code_review', 'verification.before_completion'],
     },
     qualityGates: {
-      brainstorming: 'Clarify goal, scope, non-goals, and success criteria.',
-      implementation_plan: 'Create an actionable implementation plan.',
-      verification_before_completion: 'Run verification before claiming completion.',
-      requesting_code_review: 'Review high-risk work before acceptance.',
+      'discovery.brainstorming': {
+        purpose: 'Clarify goal, scope, non-goals, assumptions, and success criteria before implementation.',
+        evidence: 'Record decisions in the active planning context or OpenSpec proposal.',
+      },
+      'planning.implementation_plan': {
+        purpose: 'Create an actionable, ordered implementation plan with verification strategy.',
+        evidence: 'Store the plan in .planning/phases/<phase>/PLAN.md or equivalent task artifact.',
+      },
+      'implementation.test_first': {
+        purpose: 'Prefer test-first changes when behavior is new, risky, or regression-prone.',
+        evidence: 'Capture failing-then-passing test or an explicit reason test-first is not practical.',
+      },
+      'review.request_code_review': {
+        purpose: 'Review high-risk or cross-boundary work before acceptance.',
+        evidence: 'Record review findings and follow-up decisions.',
+      },
+      'verification.before_completion': {
+        purpose: 'Run configured checks before claiming completion.',
+        evidence: 'Record command output or a clear reason verification could not run.',
+      },
     },
   };
 }
@@ -314,19 +357,55 @@ function defaultPhaseWrappers(): object {
       agentBoundaries: 'agent-workflow/agents.json',
       qualityGates: 'agent-workflow/policies.json',
     },
-    wrappers: {
-      phase0: 'resume context and select active change',
-      phase1: 'brainstorm and create OpenSpec proposal',
-      phase2: 'write specs and design',
-      phase3: 'create tasks and plan',
-      phase4: 'execute implementation with quality gates',
-      phase5: 'verify and archive',
-    },
+    wrappers: [
+      {
+        id: 'phase0.resume-context',
+        goal: 'Resume context, select active change, and identify target project boundaries.',
+        inputs: ['agent-workflow/agents.json', '.planning/STATE.md', 'openspec/project.md'],
+        outputs: ['.planning/phases/<phase>/CONTEXT.md'],
+        requiredGates: [],
+      },
+      {
+        id: 'phase1.shape-change',
+        goal: 'Clarify intent and create OpenSpec proposal before committing to implementation.',
+        inputs: ['user_request', 'openspec/project.md', 'agent-workflow/policies.json'],
+        outputs: ['openspec.proposal', 'openspec/changes/<change>/proposal.md'],
+        requiredGates: ['discovery.brainstorming'],
+      },
+      {
+        id: 'phase2.spec-and-design',
+        goal: 'Describe behavior, contracts, risks, and implementation design.',
+        inputs: ['openspec/changes/<change>/proposal.md'],
+        outputs: ['openspec.design', 'openspec.spec_delta'],
+        requiredGates: ['planning.implementation_plan'],
+      },
+      {
+        id: 'phase3.plan-work',
+        goal: 'Break the accepted change into ordered tasks and verification checkpoints.',
+        inputs: ['openspec.design', 'openspec.spec_delta'],
+        outputs: ['openspec.tasks', '.planning/phases/<phase>/PLAN.md'],
+        requiredGates: ['planning.implementation_plan'],
+      },
+      {
+        id: 'phase4.implement',
+        goal: 'Implement inside declared write scopes while preserving boundary and deviation logs.',
+        inputs: ['agent-workflow/agents.json', 'openspec.tasks', '.planning/phases/<phase>/PLAN.md'],
+        outputs: ['code_changes', 'agent-workflow/templates/implementation-log.md'],
+        requiredGates: ['implementation.test_first'],
+      },
+      {
+        id: 'phase5.verify-and-handoff',
+        goal: 'Run checks, record evidence, summarize changes, and prepare handoff or archive.',
+        inputs: ['code_changes', 'agent-workflow/policies.json'],
+        outputs: ['.planning/phases/<phase>/VERIFICATION.md', '.planning/phases/<phase>/SUMMARY.md'],
+        requiredGates: ['verification.before_completion'],
+      },
+    ],
   };
 }
 
 function renderAgentWorkflowReadme(config: AgentFabricConfig): string {
-  return `# Agent Workflow\n\nGenerated by Agent Fabric for ${config.project.name}.\n\n## Files\n\n- \`agents.json\`: project boundaries and runtime agent metadata.\n- \`policies.json\`: quality gates and risk levels.\n- \`phase-wrappers.json\`: phase routing over OpenSpec and planning state.\n\n## Commands\n\n\`\`\`bash\nagent-fabric generate --runtime all --target .\nagent-fabric verify --target .\n\`\`\`\n`;
+  return `# Agent Workflow\n\nGenerated by Agent Fabric for ${config.project.name}.\n\n## Source Layers\n\n- OpenSpec: facts, change intent, specs, and design notes.\n- GSD-style planning: execution state, plans, verification evidence, and handoffs.\n- Superpowers-style gates: quality discipline that determines when to brainstorm, plan, test, review, and verify.\n- Runtime instructions: generated files for Claude, Codex, Gemini, or other agent runtimes.\n\n## Files\n\n- \`agents.json\`: project boundaries and runtime agent metadata.\n- \`policies.json\`: quality gates, risk levels, and evidence expectations.\n- \`phase-wrappers.json\`: phase routing over OpenSpec and planning state.\n- \`templates/\`: reusable implementation log and handoff templates.\n\n## Commands\n\n\`\`\`bash\nagent-fabric generate --runtime all --target .\nagent-fabric verify --target .\n\`\`\`\n`;
 }
 
 function renderOpenSpecConfig(config: AgentFabricConfig): string {
@@ -335,6 +414,34 @@ function renderOpenSpecConfig(config: AgentFabricConfig): string {
 
 function renderOpenSpecProject(config: AgentFabricConfig): string {
   return `# ${config.project.name}\n\n${config.project.description ?? 'Agent Fabric project.'}\n\n## Agent Workflow\n\n- Agent Registry: \`agent-workflow/agents.json\`\n- Quality Gates: \`agent-workflow/policies.json\`\n- Planning State: \`.planning/\`\n`;
+}
+
+function renderImplementationLogTemplate(): string {
+  return `# Implementation Log\n\nUse this file when implementation diverges from an accepted spec, plan, or runtime instruction. Record the deviation before continuing.\n\n## Context\n\n- Change:\n- Target project:\n- Agent/runtime:\n- Date:\n\n## Deviation\n\n- Expected direction:\n- Actual constraint or finding:\n- Decision made:\n\n## Impact\n\n- Scope affected:\n- User-visible impact:\n- Follow-up needed:\n\n## Verification\n\n- Commands run:\n- Evidence:\n- Remaining risk:\n`;
+}
+
+function renderPhaseHandoffTemplate(): string {
+  return `# Phase Handoff\n\nUse this when pausing, switching runtime, or passing work to another implementation agent.\n\n## Current State\n\n- Active change:\n- Active phase:\n- Target project:\n- Status:\n\n## Decisions\n\n- Decision:\n- Reason:\n- Source artifact:\n\n## Next Actions\n\n- [ ] Action:\n- [ ] Verification:\n- [ ] Documentation update:\n\n## Risks\n\n- Risk:\n- Mitigation:\n`;
+}
+
+function renderOpenSpecProposalTemplate(): string {
+  return `# Proposal: <change-id>\n\n## Problem\n\nDescribe the user or system problem. Avoid implementation details until the behavior change is clear.\n\n## Goals\n\n- \n\n## Non-Goals\n\n- \n\n## Proposed Change\n\nSummarize the behavior, contract, or workflow change.\n\n## Affected Projects\n\n- Project:\n- Reason:\n- Boundary impact:\n\n## Success Criteria\n\n- \n\n## Open Questions\n\n- \n`;
+}
+
+function renderOpenSpecDesignTemplate(): string {
+  return `# Design: <change-id>\n\n## Overview\n\nExplain the chosen approach and why it fits the proposal.\n\n## Contracts\n\n- API or CLI contract:\n- Data contract:\n- Runtime instruction contract:\n\n## Alternatives Considered\n\n- Option:\n- Trade-off:\n\n## Risks\n\n- Risk:\n- Mitigation:\n\n## Rollout\n\n- Migration:\n- Compatibility:\n- Fallback:\n`;
+}
+
+function renderOpenSpecTasksTemplate(): string {
+  return `# Tasks: <change-id>\n\n## Implementation\n\n- [ ] Update facts and contracts.\n- [ ] Update planning artifacts.\n- [ ] Update runtime generation if needed.\n- [ ] Update documentation.\n\n## Verification\n\n- [ ] Run project checks.\n- [ ] Verify generated artifacts have no drift.\n- [ ] Record evidence in planning verification.\n`;
+}
+
+function renderOpenSpecSpecTemplate(): string {
+  return `# Spec: <capability>\n\n## Purpose\n\nDescribe the stable behavior this capability provides.\n\n## Requirements\n\n### Requirement: <requirement-name>\n\nThe system SHALL <behavior>.\n\n#### Scenario: <scenario-name>\n\n- GIVEN <context>\n- WHEN <action>\n- THEN <outcome>\n\n## Notes\n\n- Source change:\n- Related projects:\n`;
+}
+
+function renderPlanningReadme(): string {
+  return `# Planning\n\nThis directory stores GSD-style execution state generated or organized by Agent Fabric.\n\n## Recommended Flow\n\n1. Copy \`.planning/phases/_template/\` to a named phase directory.\n2. Fill \`CONTEXT.md\` before implementation.\n3. Keep \`PLAN.md\` updated while work is active.\n4. Record check output in \`VERIFICATION.md\` before completion.\n5. Write \`SUMMARY.md\` and \`UAT.md\` when handing off or validating behavior.\n\n## Source Of Truth\n\n- Facts and accepted behavior live in \`openspec/\`.\n- Boundaries and runtime agents live in \`agent-workflow/agents.json\`.\n- Quality gates live in \`agent-workflow/policies.json\`.\n`;
 }
 
 function renderPlanningProject(config: AgentFabricConfig): string {
@@ -347,6 +454,26 @@ function renderPlanningState(config: AgentFabricConfig): string {
 
 function renderPlanningRoadmap(): string {
   return `# Roadmap\n\n## Bootstrap\n\n- [x] Initialize Agent Fabric workflow files.\n- [ ] Create first OpenSpec change.\n`;
+}
+
+function renderPlanningContextTemplate(): string {
+  return `# Context\n\n## Request\n\n- User goal:\n- Trigger:\n- Date:\n\n## Source Artifacts\n\n- OpenSpec change:\n- Project docs:\n- Agent registry entry:\n\n## Target Projects\n\n- Project:\n- Write scope:\n- Protected scope:\n\n## Assumptions\n\n- \n\n## Constraints\n\n- \n`;
+}
+
+function renderPlanningPlanTemplate(): string {
+  return `# Plan\n\n## Outcome\n\nDescribe the target outcome in one or two sentences.\n\n## Steps\n\n- [ ] Step:\n- [ ] Step:\n- [ ] Step:\n\n## Verification Strategy\n\n- Command:\n- Expected evidence:\n- Risk if skipped:\n\n## Change Control\n\n- OpenSpec update needed:\n- Runtime regeneration needed:\n- Cross-project split needed:\n`;
+}
+
+function renderPlanningSummaryTemplate(): string {
+  return `# Summary\n\n## Completed\n\n- \n\n## Changed Files\n\n- \n\n## Decisions\n\n- \n\n## Follow-Up\n\n- \n`;
+}
+
+function renderPlanningUatTemplate(): string {
+  return `# UAT\n\n## Acceptance Scenarios\n\n### Scenario: <name>\n\n- Given:\n- When:\n- Then:\n\n## Manual Checks\n\n- [ ] Check:\n\n## Result\n\n- Status:\n- Notes:\n`;
+}
+
+function renderPlanningVerificationTemplate(): string {
+  return `# Verification\n\n## Commands\n\n| Command | Status | Evidence |\n| --- | --- | --- |\n|  |  |  |\n\n## Generated Artifact Drift\n\n- Runtime:\n- Result:\n\n## Completion Evidence\n\n- Tests:\n- Build:\n- Lint:\n- Manual validation:\n\n## Unable To Run\n\nRecord any skipped check with the reason and risk.\n`;
 }
 
 function renderVerifyScript(): string {

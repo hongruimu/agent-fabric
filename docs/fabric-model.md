@@ -1,0 +1,64 @@
+# Fabric Model
+
+Agent Fabric is a portability layer for agent-driven software work. It does not install or replace OpenSpec, GSD, Superpowers, Claude, Codex, or Gemini. Instead, it creates a small set of project-local contracts that those tools and runtimes can share.
+
+## Layers
+
+### Agent Workflow
+
+`agent-workflow/` stores the operational contract for agents:
+
+- `agents.json`: project boundaries, write scopes, protected scopes, required reads, and verification commands.
+- `policies.json`: risk levels, quality gates, and evidence expectations inspired by Superpowers discipline.
+- `phase-wrappers.json`: lifecycle routing across facts, planning state, and generated runtime instructions.
+- `templates/`: implementation log and phase handoff templates.
+
+### OpenSpec
+
+`openspec/` stores the facts layer:
+
+- `project.md`: project-level context and conventions.
+- `changes/<change>/proposal.md`: problem, goals, non-goals, success criteria, and impacted projects.
+- `changes/<change>/design.md`: contracts, alternatives, risks, rollout, and compatibility.
+- `changes/<change>/tasks.md`: implementation and verification checklist.
+- `specs/<capability>/spec.md`: stable behavior requirements and scenarios.
+
+### GSD-Style Planning
+
+`.planning/` stores execution state:
+
+- `STATE.md`: current active change and status.
+- `ROADMAP.md`: coarse backlog and milestone state.
+- `phases/<phase>/CONTEXT.md`: request, source artifacts, target projects, assumptions, and constraints.
+- `phases/<phase>/PLAN.md`: ordered implementation plan and verification strategy.
+- `phases/<phase>/VERIFICATION.md`: command output, drift checks, skipped checks, and residual risk.
+- `phases/<phase>/SUMMARY.md`: completed work, changed files, decisions, and follow-up.
+- `phases/<phase>/UAT.md`: acceptance scenarios and manual validation.
+
+### Runtime Instructions
+
+Runtime files are generated artifacts:
+
+- Claude: `.claude/agents/*.md`
+- Codex: `AGENTS.md`
+- Gemini: `GEMINI.md`
+
+Do not treat generated runtime instructions as source of truth. Update `agent-workflow/agents.json`, then run `agent-fabric generate` and `agent-fabric verify`.
+
+## Lifecycle
+
+1. Initialize the fabric with `agent-fabric init`.
+2. Capture or update facts in `openspec/`.
+3. Create phase state in `.planning/phases/<phase>/`.
+4. Apply quality gates from `agent-workflow/policies.json` based on risk.
+5. Implement inside declared project boundaries.
+6. Record verification evidence before claiming completion.
+7. Regenerate runtime instructions when project boundaries or rules change.
+
+## Portability Rules
+
+- Keep business-specific constraints in the consuming project config, not in Agent Fabric source.
+- Keep generated runtime files reproducible from `agent-workflow/`.
+- Keep OpenSpec focused on facts and behavior, not transient execution notes.
+- Keep `.planning/` focused on execution state and handoff context.
+- Keep quality gates evidence-based: no completion claim without recorded checks or a documented reason.

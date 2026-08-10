@@ -43,6 +43,8 @@ export type Runtime = 'claude' | 'codex' | 'gemini' | 'all';
 export type ParsedArgs = {
   command?: string;
   config?: string;
+  output?: string;
+  preset?: string;
   target?: string;
   runtime?: Runtime;
   agent?: string;

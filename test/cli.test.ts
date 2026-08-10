@@ -117,6 +117,35 @@ test('doctor rejects invalid config files before init', () => {
   assert.match(result.stderr, /projects.web.verifyCommands must be a non-empty array/);
 });
 
+test('init-config writes a preset config that passes doctor', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-init-config-'));
+  const outputPath = join(target, 'agent-fabric.config.json');
+
+  const output = run(['init-config', '--preset', 'web-api', '--output', outputPath]);
+  const config = JSON.parse(readFileSync(outputPath, 'utf8'));
+  const doctorOutput = run(['doctor', '--config', outputPath]);
+
+  assert.match(output, /WROTE/);
+  assert.equal(config.project.name, 'web-api-workspace');
+  assert.deepEqual(config.projects.map((project) => project.id), ['web', 'api']);
+  assert.match(doctorOutput, /OK agent-fabric config/);
+});
+
+test('init-config can print a preset config to stdout', () => {
+  const output = run(['init-config', '--preset', 'multi-project', '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.project.name, 'multi-project-workspace');
+  assert.deepEqual(config.projects.map((project) => project.id), ['web', 'api', 'admin']);
+});
+
+test('init-config rejects unknown presets', () => {
+  const result = runFailure(['init-config', '--preset', 'unknown', '--stdout']);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Unknown preset: unknown/);
+});
+
 test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-templates-'));
   const configPath = writeConfig(target);
@@ -285,6 +314,7 @@ test('help documents commands', () => {
   const output = run(['--help']);
 
   assert.match(output, /agent-fabric init/);
+  assert.match(output, /agent-fabric init-config/);
   assert.match(output, /agent-fabric schema/);
   assert.match(output, /agent-fabric generate/);
   assert.match(output, /agent-fabric doctor/);

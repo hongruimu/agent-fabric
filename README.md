@@ -30,6 +30,7 @@ node --experimental-strip-types src/cli.ts verify --target /tmp/demo-agent-fabri
 Once installed as a package, the intended UX is:
 
 ```bash
+agent-fabric init-config --preset web-api --output agent-fabric.config.json
 agent-fabric schema > agent-fabric.schema.json
 agent-fabric doctor --config agent-fabric.config.json
 agent-fabric init --config agent-fabric.config.json --target .
@@ -38,6 +39,23 @@ agent-fabric verify --target .
 ```
 
 ## Commands
+
+### `init-config`
+
+Generates a starter `agent-fabric.config.json` from a reusable preset:
+
+```bash
+agent-fabric init-config --preset web-api --output agent-fabric.config.json
+agent-fabric init-config --preset monorepo --output agent-fabric.config.json
+agent-fabric init-config --preset multi-project --output agent-fabric.config.json
+agent-fabric init-config --preset web-api --stdout
+```
+
+Available presets:
+
+- `web-api`: `apps/web` and `apps/api`.
+- `monorepo`: `apps/app` and `packages/core`.
+- `multi-project`: `apps/web`, `apps/api`, and `apps/admin`.
 
 ### `init`
 

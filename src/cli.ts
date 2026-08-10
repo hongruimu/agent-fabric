@@ -1,6 +1,7 @@
 #!/usr/bin/env -S node --experimental-strip-types
 import { doctorProject } from './commands/doctor.ts';
 import { generateRuntime } from './commands/generate.ts';
+import { initConfig } from './commands/init-config.ts';
 import { initProject } from './commands/init.ts';
 import { printSchema } from './commands/schema.ts';
 import { verifyRuntime } from './commands/verify.ts';
@@ -19,6 +20,9 @@ function main(): void {
   switch (args.command) {
     case 'init':
       initProject(args);
+      return;
+    case 'init-config':
+      initConfig(args);
       return;
     case 'generate':
       generateRuntime(args);
@@ -56,6 +60,12 @@ function parseArgs(argv: string[]): ParsedArgs {
       case '--config':
         parsed.config = requireValue(flag, rest.shift());
         break;
+      case '--output':
+        parsed.output = requireValue(flag, rest.shift());
+        break;
+      case '--preset':
+        parsed.preset = requireValue(flag, rest.shift());
+        break;
       case '--target':
         parsed.target = requireValue(flag, rest.shift());
         break;
@@ -92,7 +102,7 @@ function requireValue(flag: string, value: string | undefined): string {
 }
 
 function printHelp(): void {
-  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric schema\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric doctor --config <file>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
+  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init-config --preset web-api|monorepo|multi-project [--output <file>|--stdout]\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric schema\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric doctor --config <file>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
 }
 
 main();

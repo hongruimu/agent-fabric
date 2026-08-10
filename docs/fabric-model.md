@@ -51,6 +51,7 @@ Runtime generation supports two modes: write generated files to disk, or preview
 
 Agent Fabric separates source validation from generated artifact drift checks:
 
+- `agent-fabric init-config --preset <name>` creates a starter config for common workspace shapes before initialization.
 - `agent-fabric schema` prints the JSON Schema for `agent-fabric.config.json`; the same schema is stored in `schemas/agent-fabric.schema.json` for editor integration.
 - `agent-fabric doctor --config agent-fabric.config.json` validates a config before initialization.
 - `agent-fabric doctor --target .` validates the Agent Registry, quality policies, phase wrappers, required templates, and runtime frontmatter when generated files already exist.
@@ -61,13 +62,15 @@ This mirrors the ACGN workflow lesson that source contracts and runtime artifact
 
 ## Lifecycle
 
-1. Initialize the fabric with `agent-fabric init`.
-2. Capture or update facts in `openspec/`.
-3. Create phase state in `.planning/phases/<phase>/`.
-4. Apply quality gates from `agent-workflow/policies.json` based on risk.
-5. Implement inside declared project boundaries.
-6. Record verification evidence before claiming completion.
-7. Regenerate runtime instructions when project boundaries or rules change.
+1. Create a starter config with `agent-fabric init-config --preset <name>` or write one manually.
+2. Validate the config with `agent-fabric doctor --config agent-fabric.config.json`.
+3. Initialize the fabric with `agent-fabric init`.
+4. Capture or update facts in `openspec/`.
+5. Create phase state in `.planning/phases/<phase>/`.
+6. Apply quality gates from `agent-workflow/policies.json` based on risk.
+7. Implement inside declared project boundaries.
+8. Record verification evidence before claiming completion.
+9. Regenerate runtime instructions when project boundaries or rules change.
 
 ## Portability Rules
 
@@ -81,7 +84,7 @@ This mirrors the ACGN workflow lesson that source contracts and runtime artifact
 
 The CLI is organized around the Fabric model:
 
-- `src/commands/`: command handlers for init, generate, doctor, and verify.
+- `src/commands/`: command handlers for init-config, init, generate, doctor, schema, and verify.
 - `src/core/`: config loading, registry construction, policy defaults, source validation, file writing, and shared errors.
 - `src/runtimes/`: runtime adapters for Claude, Codex, and Gemini plus shared rendering helpers.
 - `src/templates/`: workflow, OpenSpec, and planning template packs.

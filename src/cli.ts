@@ -49,7 +49,9 @@ type ParsedArgs = {
   config?: string;
   target?: string;
   runtime?: Runtime;
+  agent?: string;
   list?: boolean;
+  stdout?: boolean;
   help?: boolean;
 };
 
@@ -107,6 +109,9 @@ function parseArgs(argv: string[]): ParsedArgs {
       case '--target':
         parsed.target = requireValue(flag, rest.shift());
         break;
+      case '--agent':
+        parsed.agent = requireValue(flag, rest.shift());
+        break;
       case '--runtime': {
         const runtime = requireValue(flag, rest.shift()) as Runtime;
         if (!supportedRuntimes.includes(runtime)) {
@@ -117,6 +122,9 @@ function parseArgs(argv: string[]): ParsedArgs {
       }
       case '--list':
         parsed.list = true;
+        break;
+      case '--stdout':
+        parsed.stdout = true;
         break;
       default:
         fail(`Unknown option: ${flag}`);
@@ -169,8 +177,20 @@ function generateRuntime(args: ParsedArgs): void {
   const runtime = args.runtime ?? 'all';
   const registry = readRegistry(target);
 
+  if (args.agent && runtime !== 'claude') {
+    fail('--agent is only supported for claude runtime');
+  }
+
+  if (args.stdout) {
+    const files = renderSelectedRuntimeFiles(registry, runtime, args.agent);
+    for (const [_path, content] of files) {
+      writeStdout(content);
+    }
+    return;
+  }
+
   for (const selectedRuntime of expandRuntime(runtime)) {
-    writeRuntime(target, registry, selectedRuntime);
+    writeRuntime(target, registry, selectedRuntime, args.agent);
   }
 }
 
@@ -247,16 +267,20 @@ function expandRuntime(runtime: Runtime): Exclude<Runtime, 'all'>[] {
   return [runtime];
 }
 
-function writeRuntime(target: string, registry: Registry, runtime: Exclude<Runtime, 'all'>): void {
-  for (const [path, content] of renderRuntimeFiles(registry, runtime)) {
+function writeRuntime(target: string, registry: Registry, runtime: Exclude<Runtime, 'all'>, agent?: string): void {
+  for (const [path, content] of renderRuntimeFiles(registry, runtime, agent)) {
     writeText(target, path, content);
   }
 }
 
-function renderRuntimeFiles(registry: Registry, runtime: Exclude<Runtime, 'all'>): Array<[string, string]> {
+function renderSelectedRuntimeFiles(registry: Registry, runtime: Runtime, agent?: string): Array<[string, string]> {
+  return expandRuntime(runtime).flatMap((selectedRuntime) => renderRuntimeFiles(registry, selectedRuntime, agent));
+}
+
+function renderRuntimeFiles(registry: Registry, runtime: Exclude<Runtime, 'all'>, agent?: string): Array<[string, string]> {
   switch (runtime) {
     case 'claude':
-      return Object.entries(registry.projects).map(([_id, project]) => [
+      return selectProjects(registry, agent).map(([_id, project]) => [
         project.runtimeAgentFile,
         renderClaudeAgent(project),
       ]);
@@ -265,6 +289,22 @@ function renderRuntimeFiles(registry: Registry, runtime: Exclude<Runtime, 'all'>
     case 'gemini':
       return [['GEMINI.md', renderGeminiInstructions(registry)]];
   }
+}
+
+function selectProjects(registry: Registry, agent?: string): Array<[string, Registry['projects'][string]]> {
+  const projects = Object.entries(registry.projects);
+  if (!agent) return projects;
+
+  const selected = projects.filter(([id, project]) => id === agent || project.agentName === agent);
+  if (selected.length === 0) {
+    fail(`Unknown agent or project: ${agent}`);
+  }
+  return selected;
+}
+
+function writeStdout(content: string): void {
+  process.stdout.write(content);
+  if (!content.endsWith('\n')) process.stdout.write('\n');
 }
 
 function readConfig(path: string): AgentFabricConfig {
@@ -805,7 +845,7 @@ function indentedBullets(values: string[], code = false): string {
 }
 
 function printHelp(): void {
-  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all\n  agent-fabric doctor --target <dir>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
+  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
 }
 
 function fail(message: string): never {

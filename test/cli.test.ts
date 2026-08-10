@@ -134,6 +134,56 @@ test('generate creates Claude, Codex, and Gemini runtime files', () => {
   assert.match(readFileSync(join(target, 'GEMINI.md'), 'utf8'), /agent-workflow\/policies.json/);
 });
 
+test('generate can preview Codex runtime to stdout without writing files', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-stdout-codex-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+
+  const output = run(['generate', '--target', target, '--runtime', 'codex', '--stdout']);
+
+  assert.match(output, /# AGENTS.md/);
+  assert.match(output, /demo-web-agent/);
+  assert.equal(existsSync(join(target, 'AGENTS.md')), false);
+});
+
+test('generate can preview a single Claude agent by project or agent name', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-stdout-agent-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+
+  const byProject = run(['generate', '--target', target, '--runtime', 'claude', '--agent', 'web', '--stdout']);
+  const byAgent = run(['generate', '--target', target, '--runtime', 'claude', '--agent', 'demo-api-agent', '--stdout']);
+
+  assert.match(byProject, /name: demo-web-agent/);
+  assert.doesNotMatch(byProject, /name: demo-api-agent/);
+  assert.match(byAgent, /name: demo-api-agent/);
+  assert.doesNotMatch(byAgent, /name: demo-web-agent/);
+  assert.equal(existsSync(join(target, '.claude/agents/demo-web-agent.md')), false);
+});
+
+test('generate can write a single Claude agent by project', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-write-agent-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+
+  const output = run(['generate', '--target', target, '--runtime', 'claude', '--agent', 'web']);
+
+  assert.match(output, /WROTE \.claude\/agents\/demo-web-agent.md/);
+  assert.ok(existsSync(join(target, '.claude/agents/demo-web-agent.md')));
+  assert.equal(existsSync(join(target, '.claude/agents/demo-api-agent.md')), false);
+});
+
+test('generate rejects agent filtering for root runtimes', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-stdout-invalid-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+
+  const result = runFailure(['generate', '--target', target, '--runtime', 'codex', '--agent', 'web', '--stdout']);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--agent is only supported for claude runtime/);
+});
+
 test('verify detects generated runtime drift', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-verify-'));
   const configPath = writeConfig(target);

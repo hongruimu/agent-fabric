@@ -72,6 +72,8 @@ agent-fabric generate --runtime claude --target .
 agent-fabric generate --runtime codex --target .
 agent-fabric generate --runtime gemini --target .
 agent-fabric generate --runtime all --target .
+agent-fabric generate --runtime codex --target . --stdout
+agent-fabric generate --runtime claude --target . --agent demo-web-agent --stdout
 ```
 
 Outputs:
@@ -79,6 +81,8 @@ Outputs:
 - Claude: `.claude/agents/*.md`
 - Codex: `AGENTS.md`
 - Gemini: `GEMINI.md`
+
+Use `--stdout` to preview generated output without writing files. Use `--agent <project|agent>` with `--runtime claude` to preview or write a single Claude agent file.
 
 ### `verify`
 

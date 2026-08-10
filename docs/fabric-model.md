@@ -45,6 +45,8 @@ Runtime files are generated artifacts:
 
 Do not treat generated runtime instructions as source of truth. Update `agent-workflow/agents.json`, then run `agent-fabric generate` and `agent-fabric verify`.
 
+Runtime generation supports two modes: write generated files to disk, or preview them with `agent-fabric generate --stdout`. Claude project agents can also be filtered with `--agent <project|agent>` so teams can inspect or refresh one handoff file without touching every runtime output.
+
 ## Validation
 
 Agent Fabric separates source validation from generated artifact drift checks:

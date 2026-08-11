@@ -9,6 +9,7 @@
   },
   "scripts": {
     "ci": "npm run verify",
+    "pack:dry-run": "npm pack --dry-run",
     "test": "node --no-warnings --experimental-strip-types --test test/*.test.ts",
     "verify": "npm test && node --no-warnings --experimental-strip-types src/cli.ts --help"
   },

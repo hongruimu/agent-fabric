@@ -22,6 +22,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Add `inspect --from auto|fabric-json|legacy-yaml|codex-agents|claude-agents|gemini-agents` importer selection to make migration behavior explicit and extensible.
 - Add best-effort Codex `AGENTS.md`, Claude `.claude/agents/*.md`, and Gemini `GEMINI.md` importers for recovering workflow scope, runtime rules, source references, and project boundaries from runtime Markdown.
 - Add `inspect --report` to surface review gaps such as missing policies, missing phase wrappers, unknown stacks, review-required placeholders, and default-only verification suites.
+- Add a migration guide for new projects, structured workflow recovery, legacy YAML migration, runtime Markdown migration, and gap-report resolution.
+
+### Changed
+
+- Split inspect internals into source importers, runtime Markdown importers, shared utilities, and gap reporting modules.
+- Document package install usage and add a dry-run pack script for release checks.
 
 ## [0.1.0] - 2026-08-10
 

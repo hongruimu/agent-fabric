@@ -21,15 +21,22 @@ Early preview. The first CLI is dependency-free and runs on Node.js 22+ with exp
 
 ## Quick Start
 
+Run without installing:
+
 ```bash
-node --experimental-strip-types src/cli.ts init --config examples/agent-fabric.config.json --target /tmp/demo-agent-fabric
-node --experimental-strip-types src/cli.ts generate --runtime all --target /tmp/demo-agent-fabric
-node --experimental-strip-types src/cli.ts verify --target /tmp/demo-agent-fabric
+npx agent-fabric init-config --preset web-api --stdout
+npx agent-fabric schema > agent-fabric.schema.json
+npx agent-fabric init-config --preset web-api --output agent-fabric.config.json
+npx agent-fabric doctor --config agent-fabric.config.json
+npx agent-fabric init --config agent-fabric.config.json --target .
+npx agent-fabric generate --runtime all --target .
+npx agent-fabric verify --target .
 ```
 
-Once installed as a package, the intended UX is:
+Or install as a project-local dev tool:
 
 ```bash
+npm install -D agent-fabric
 agent-fabric init-config --preset web-api --output agent-fabric.config.json
 agent-fabric schema > agent-fabric.schema.json
 agent-fabric doctor --config agent-fabric.config.json
@@ -45,6 +52,8 @@ agent-fabric inspect --target . --stdout
 agent-fabric inspect --target . --output agent-fabric.config.json
 agent-fabric inspect --target . --from legacy-yaml --stdout
 ```
+
+For step-by-step migration paths, see `docs/migration.md`.
 
 ## Commands
 

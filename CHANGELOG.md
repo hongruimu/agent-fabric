@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Add a migration guide for new projects, structured workflow recovery, legacy YAML migration, runtime Markdown migration, and gap-report resolution.
 - Add a release checklist and `release:check` script for repeatable package validation.
 - Add npm package metadata for author, package manager, and public publish configuration.
+- Scope the npm package as `@hongruimu/agent-fabric` to satisfy npm package-name similarity protection.
 
 ### Changed
 

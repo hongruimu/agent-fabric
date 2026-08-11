@@ -26,19 +26,19 @@ The published CLI uses a small JavaScript wrapper that runs the TypeScript sourc
 Run without installing:
 
 ```bash
-npx agent-fabric init-config --preset web-api --stdout
-npx agent-fabric schema > agent-fabric.schema.json
-npx agent-fabric init-config --preset web-api --output agent-fabric.config.json
-npx agent-fabric doctor --config agent-fabric.config.json
-npx agent-fabric init --config agent-fabric.config.json --target .
-npx agent-fabric generate --runtime all --target .
-npx agent-fabric verify --target .
+npx -p @hongruimu/agent-fabric agent-fabric init-config --preset web-api --stdout
+npx -p @hongruimu/agent-fabric agent-fabric schema > agent-fabric.schema.json
+npx -p @hongruimu/agent-fabric agent-fabric init-config --preset web-api --output agent-fabric.config.json
+npx -p @hongruimu/agent-fabric agent-fabric doctor --config agent-fabric.config.json
+npx -p @hongruimu/agent-fabric agent-fabric init --config agent-fabric.config.json --target .
+npx -p @hongruimu/agent-fabric agent-fabric generate --runtime all --target .
+npx -p @hongruimu/agent-fabric agent-fabric verify --target .
 ```
 
 Or install as a project-local dev tool:
 
 ```bash
-npm install -D agent-fabric
+npm install -D @hongruimu/agent-fabric
 agent-fabric init-config --preset web-api --output agent-fabric.config.json
 agent-fabric schema > agent-fabric.schema.json
 agent-fabric doctor --config agent-fabric.config.json

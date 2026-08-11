@@ -77,7 +77,7 @@ Install it into a temporary project:
 mkdir -p /private/tmp/agent-fabric-install-test
 cd /private/tmp/agent-fabric-install-test
 npm init -y
-npm install /Users/ligen120/code/acgn/agent-fabric/agent-fabric-0.1.0.tgz
+npm install /Users/ligen120/code/acgn/agent-fabric/hongruimu-agent-fabric-0.1.0.tgz
 npx --no-install agent-fabric --help
 npx --no-install agentfabric --help
 ```
@@ -115,13 +115,13 @@ Create a GitHub release from the tag and include highlights from `CHANGELOG.md`.
 Dry-run publish metadata first:
 
 ```bash
-npm publish --dry-run
+npm publish --dry-run --access public
 ```
 
 Publish when ready:
 
 ```bash
-npm publish
+npm publish --access public
 ```
 
 For scoped packages, add `--access public` or configure `publishConfig.access` in `package.json`.
@@ -134,7 +134,7 @@ After npm publish completes, verify public install behavior from a clean directo
 mkdir -p /private/tmp/agent-fabric-npm-smoke
 cd /private/tmp/agent-fabric-npm-smoke
 npm init -y
-npm install agent-fabric
+npm install @hongruimu/agent-fabric
 npx --no-install agent-fabric --help
 ```
 

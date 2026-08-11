@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Add `inspect --report` to surface review gaps such as missing policies, missing phase wrappers, unknown stacks, review-required placeholders, and default-only verification suites.
 - Add a migration guide for new projects, structured workflow recovery, legacy YAML migration, runtime Markdown migration, and gap-report resolution.
 - Add a release checklist and `release:check` script for repeatable package validation.
+- Add npm package metadata for author, package manager, and public publish configuration.
 
 ### Changed
 

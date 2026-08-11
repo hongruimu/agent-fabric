@@ -2,7 +2,9 @@
   "name": "agent-fabric",
   "version": "0.1.0",
   "description": "Portable agent workflow toolkit for OpenSpec, GSD-style planning, Superpowers quality gates, and multi-runtime agent instructions.",
+  "author": "hongruimu",
   "type": "module",
+  "packageManager": "npm@10.9.2",
   "bin": {
     "agent-fabric": "./bin/agent-fabric.js",
     "agentfabric": "./bin/agent-fabric.js"
@@ -45,6 +47,9 @@
   ],
   "engines": {
     "node": ">=22.6.0"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "license": "MIT"
 }

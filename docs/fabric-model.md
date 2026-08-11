@@ -53,6 +53,7 @@ Runtime generation supports three modes: write generated files to disk, preview 
 Agent Fabric separates source validation from generated artifact drift checks:
 
 - `agent-fabric init-config --preset <name>` creates a starter config for common workspace shapes before initialization.
+- `agent-fabric inspect --target . --stdout` creates a config draft from initialized `agent-workflow/` sources.
 - `agent-fabric schema` prints the JSON Schema for `agent-fabric.config.json`; the same schema is stored in `schemas/agent-fabric.schema.json` for editor integration.
 - `agent-fabric doctor --config agent-fabric.config.json` validates a config before initialization.
 - `agent-fabric doctor --target .` validates the Agent Registry, quality policies, phase wrappers, required templates, and runtime frontmatter when generated files already exist.
@@ -77,15 +78,16 @@ Agent Fabric can describe controller-style workspaces without embedding a specif
 ## Lifecycle
 
 1. Create a starter config with `agent-fabric init-config --preset <name>` or write one manually.
-2. Validate the config with `agent-fabric doctor --config agent-fabric.config.json`.
-3. Initialize the fabric with `agent-fabric init`.
-4. Capture or update facts in `openspec/`.
-5. Create phase state in `.planning/phases/<phase>/`.
-6. Apply quality gates from `agent-workflow/policies.json` based on risk.
-7. Implement inside declared project boundaries.
-8. Record verification evidence before claiming completion.
-9. Regenerate runtime instructions when project boundaries or rules change.
-10. Use `generate --check` or `verify` to detect runtime drift before handoff.
+2. For an already initialized workspace, optionally recover a draft with `agent-fabric inspect --target . --output agent-fabric.config.json`.
+3. Validate the config with `agent-fabric doctor --config agent-fabric.config.json`.
+4. Initialize the fabric with `agent-fabric init`.
+5. Capture or update facts in `openspec/`.
+6. Create phase state in `.planning/phases/<phase>/`.
+7. Apply quality gates from `agent-workflow/policies.json` based on risk.
+8. Implement inside declared project boundaries.
+9. Record verification evidence before claiming completion.
+10. Regenerate runtime instructions when project boundaries or rules change.
+11. Use `generate --check` or `verify` to detect runtime drift before handoff.
 
 ## Portability Rules
 

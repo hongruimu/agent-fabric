@@ -261,6 +261,46 @@ test('init-config rejects unknown presets', () => {
   assert.match(result.stderr, /Unknown preset: unknown/);
 });
 
+test('inspect can print a config draft from initialized workflow sources', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-'));
+  const configPath = writeConfigWithCustomGovernance(target);
+  run(['init', '--config', configPath, '--target', target]);
+
+  const output = run(['inspect', '--target', target, '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.project.name, 'demo-app');
+  assert.equal(config.workflow.scope, 'Demo controller workspace with linked implementation projects');
+  assert.deepEqual(config.projects.map((project) => project.id), ['web', 'api']);
+  assert.equal(config.projects[0].actualPath, '/workspace/demo/apps/web');
+  assert.match(config.policies.principles[0], /Specs store facts/);
+  assert.equal(config.phaseWrappers.wrappers[0].id, 'phase0');
+  assert.equal(config.verification.commands.length, 0);
+});
+
+test('inspect can write a config draft to disk', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-write-'));
+  const configPath = writeConfig(target);
+  const outputPath = join(target, 'inspected.config.json');
+  run(['init', '--config', configPath, '--target', target]);
+
+  const output = run(['inspect', '--target', target, '--output', outputPath]);
+  const config = JSON.parse(readFileSync(outputPath, 'utf8'));
+
+  assert.match(output, /WROTE/);
+  assert.equal(config.project.name, 'demo-app');
+  assert.equal(config.projects[1].agentName, 'demo-api-agent');
+});
+
+test('inspect rejects targets without initialized workflow sources', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-missing-'));
+
+  const result = runFailure(['inspect', '--target', target, '--stdout']);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /agent-workflow\/agents.json does not exist/);
+});
+
 test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-templates-'));
   const configPath = writeConfig(target);
@@ -500,6 +540,7 @@ test('help documents commands', () => {
 
   assert.match(output, /agent-fabric init/);
   assert.match(output, /agent-fabric init-config/);
+  assert.match(output, /agent-fabric inspect/);
   assert.match(output, /agent-fabric schema/);
   assert.match(output, /agent-fabric generate/);
   assert.match(output, /agent-fabric doctor/);

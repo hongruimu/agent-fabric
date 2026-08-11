@@ -38,6 +38,13 @@ agent-fabric generate --runtime all --target .
 agent-fabric verify --target .
 ```
 
+For an already initialized Agent Fabric workspace, generate a portable config draft from workflow sources:
+
+```bash
+agent-fabric inspect --target . --stdout
+agent-fabric inspect --target . --output agent-fabric.config.json
+```
+
 ## Commands
 
 ### `init-config`
@@ -83,6 +90,22 @@ Generates portable workflow files:
 - `.planning/phases/_template/UAT.md`
 - `.planning/phases/_template/VERIFICATION.md`
 - `tools/agent-workflow-verify.sh`
+
+### `inspect`
+
+Reads initialized workflow sources and writes an `agent-fabric.config.json` draft:
+
+```bash
+agent-fabric inspect --target . --stdout
+agent-fabric inspect --target . --output agent-fabric.config.json
+```
+
+Current sources:
+
+- `agent-workflow/agents.json`
+- `agent-workflow/policies.json`
+- `agent-workflow/phase-wrappers.json`
+- `agent-workflow/verification.json`
 
 ### `generate`
 

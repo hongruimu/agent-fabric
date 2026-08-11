@@ -54,6 +54,7 @@ Agent Fabric separates source validation from generated artifact drift checks:
 
 - `agent-fabric init-config --preset <name>` creates a starter config for common workspace shapes before initialization.
 - `agent-fabric inspect --target . --from auto --stdout` creates a config draft from initialized JSON `agent-workflow/` sources, legacy YAML workflow sources, Codex `AGENTS.md`, Claude `.claude/agents/*.md`, or Gemini `GEMINI.md` runtime instructions.
+- `agent-fabric inspect --target . --from <importer> --stdout --report` prints a gap report to stderr so JSON output remains machine-readable while review warnings remain visible.
 - `agent-fabric schema` prints the JSON Schema for `agent-fabric.config.json`; the same schema is stored in `schemas/agent-fabric.schema.json` for editor integration.
 - `agent-fabric doctor --config agent-fabric.config.json` validates a config before initialization.
 - `agent-fabric doctor --target .` validates the Agent Registry, quality policies, phase wrappers, required templates, and runtime frontmatter when generated files already exist.

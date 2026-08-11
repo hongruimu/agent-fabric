@@ -105,6 +105,7 @@ agent-fabric inspect --target . --from legacy-yaml --stdout
 agent-fabric inspect --target . --from codex-agents --stdout
 agent-fabric inspect --target . --from claude-agents --stdout
 agent-fabric inspect --target . --from gemini-agents --stdout
+agent-fabric inspect --target . --from codex-agents --stdout --report
 ```
 
 Importers:
@@ -115,6 +116,8 @@ Importers:
 - `codex-agents`: parse `AGENTS.md` runtime instructions into a reviewable config draft.
 - `claude-agents`: parse `.claude/agents/*.md` runtime instructions into a reviewable config draft.
 - `gemini-agents`: parse `GEMINI.md` runtime instructions into a reviewable config draft.
+
+Use `--report` to print an inspect gap report to stderr without corrupting JSON stdout. The report highlights conservative placeholders and runtime-only migration gaps such as missing policies, missing phase wrappers, `unknown` stacks, `<review-required>` fields, and default-only verification suites.
 
 Current JSON sources:
 

@@ -99,6 +99,9 @@ function parseArgs(argv: string[]): ParsedArgs {
       case '--list':
         parsed.list = true;
         break;
+      case '--report':
+        parsed.report = true;
+        break;
       case '--suite':
         parsed.suite = true;
         break;
@@ -121,7 +124,7 @@ function requireValue(flag: string, value: string | undefined): string {
 }
 
 function printHelp(): void {
-  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init-config --preset web-api|monorepo|multi-project [--output <file>|--stdout]\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric inspect --target <dir> [--from auto|fabric-json|legacy-yaml|codex-agents|claude-agents|gemini-agents] [--output <file>|--stdout]\n  agent-fabric schema\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--check] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric doctor --config <file>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all] [--suite]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
+  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init-config --preset web-api|monorepo|multi-project [--output <file>|--stdout]\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric inspect --target <dir> [--from auto|fabric-json|legacy-yaml|codex-agents|claude-agents|gemini-agents] [--output <file>|--stdout] [--report]\n  agent-fabric schema\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--check] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric doctor --config <file>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all] [--suite]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
 }
 
 main();

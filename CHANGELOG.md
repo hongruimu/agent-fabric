@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Add legacy YAML workflow inspection for `agents.yml`, `policies.yml`, and `phase-wrappers.yml`, including a no-warning default runtime drift suite.
 - Add `inspect --from auto|fabric-json|legacy-yaml|codex-agents|claude-agents|gemini-agents` importer selection to make migration behavior explicit and extensible.
 - Add best-effort Codex `AGENTS.md`, Claude `.claude/agents/*.md`, and Gemini `GEMINI.md` importers for recovering workflow scope, runtime rules, source references, and project boundaries from runtime Markdown.
+- Add `inspect --report` to surface review gaps such as missing policies, missing phase wrappers, unknown stacks, review-required placeholders, and default-only verification suites.
 
 ## [0.1.0] - 2026-08-10
 

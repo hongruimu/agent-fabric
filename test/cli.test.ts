@@ -25,6 +25,15 @@ function runFailure(args: string[], cwd = root): { status: number | null; stderr
   return { status: result.status, stderr: result.stderr };
 }
 
+function runWithOutput(args: string[], cwd = root): { status: number | null; stdout: string; stderr: string } {
+  const result = spawnSync(process.execPath, ['--experimental-strip-types', cli, ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_NO_WARNINGS: '1' },
+  });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
 function writeConfig(dir: string): string {
   const configPath = join(dir, 'agent-fabric.config.json');
   writeFileSync(configPath, JSON.stringify({
@@ -489,6 +498,26 @@ Minimal runtime workspace.
   assert.equal(config.projects[0].id, 'app');
   assert.equal(config.projects[0].agentName, 'app-agent');
   assert.equal(config.projects[0].verifyCommands[0], 'npm test');
+});
+
+test('inspect report highlights review gaps without corrupting stdout JSON', () => {
+  const source = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-report-source-'));
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-report-runtime-'));
+  const configPath = writeConfig(source);
+  run(['init', '--config', configPath, '--target', source]);
+  run(['generate', '--target', source, '--runtime', 'codex']);
+  writeFileSync(join(target, 'AGENTS.md'), readFileSync(join(source, 'AGENTS.md'), 'utf8'));
+
+  const result = runWithOutput(['inspect', '--target', target, '--from', 'codex-agents', '--stdout', '--report']);
+  const config = JSON.parse(result.stdout);
+
+  assert.equal(result.status, 0);
+  assert.equal(config.projects[0].id, 'web');
+  assert.match(result.stderr, /Inspect Gap Report/);
+  assert.match(result.stderr, /WARN policies not recovered/);
+  assert.match(result.stderr, /WARN phaseWrappers not recovered/);
+  assert.match(result.stderr, /WARN project web stack is unknown/);
+  assert.match(result.stderr, /WARN verification\.commands only contains default runtime-drift/);
 });
 
 test('inspect can migrate Gemini runtime instructions', () => {

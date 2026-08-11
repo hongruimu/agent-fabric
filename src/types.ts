@@ -141,6 +141,7 @@ export type ParsedArgs = {
   agent?: string;
   check?: boolean;
   list?: boolean;
+  report?: boolean;
   suite?: boolean;
   stdout?: boolean;
   help?: boolean;

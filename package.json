@@ -10,6 +10,7 @@
   "scripts": {
     "ci": "npm run verify",
     "pack:dry-run": "npm pack --dry-run",
+    "release:check": "npm run verify && npm run pack:dry-run",
     "test": "node --no-warnings --experimental-strip-types --test test/*.test.ts",
     "verify": "npm test && node bin/agent-fabric.js --help"
   },

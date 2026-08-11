@@ -57,6 +57,8 @@ agent-fabric inspect --target . --from legacy-yaml --stdout
 
 For step-by-step migration paths, see `docs/migration.md`.
 
+For release validation and publishing steps, see `docs/release.md`.
+
 ## Commands
 
 ### `init-config`

@@ -6,13 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-08-11
+
 ### Added
 
+- Bootstrap dependency-free Node.js CLI for `init`, `generate`, and `verify` workflows.
+- Generate portable `agent-workflow`, `openspec`, `.planning`, and runtime instruction files.
+- Support Claude, Codex, and Gemini runtime outputs.
+- Add example multi-project configuration and CLI tests.
+- Add open-source governance files, including license, contribution guide, security policy, code of conduct, issue templates, pull request template, and CI workflow.
 - Add generic OpenSpec change/spec templates, GSD-style phase templates, and agent workflow handoff templates.
 - Document the portable Agent Fabric layer model and runtime-generation contract.
 - Add `agent-fabric doctor` source validation and inspectable `agent-fabric verify --list` verification suites.
 - Add runtime preview generation with `generate --stdout` and Claude single-agent filtering with `--agent`.
-- Refactor CLI internals into command, core, runtime, and template modules while preserving behavior.
 - Add config JSON Schema output with `agent-fabric schema` and pre-init config validation through `doctor --config`.
 - Add `init-config` presets for `web-api`, `monorepo`, and `multi-project` starter configs.
 - Add configurable workflow scope, source-of-truth references, runtime rules, linked `actualPath` metadata, verification suite generation, `generate --check`, and `verify --suite`.
@@ -28,16 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Refactor CLI internals into command, core, runtime, and template modules while preserving behavior.
 - Point package binaries at a stable JavaScript wrapper that runs the TypeScript CLI from a temporary runtime directory with Node.js type stripping.
 - Split inspect internals into source importers, runtime Markdown importers, shared utilities, and gap reporting modules.
 - Document package install usage and add a dry-run pack script for release checks.
-
-## [0.1.0] - 2026-08-10
-
-### Added
-
-- Bootstrap dependency-free Node.js CLI for `init`, `generate`, and `verify` workflows.
-- Generate portable `agent-workflow`, `openspec`, `.planning`, and runtime instruction files.
-- Support Claude, Codex, and Gemini runtime outputs.
-- Add example multi-project configuration and CLI tests.
-- Add open-source governance files, including license, contribution guide, security policy, code of conduct, issue templates, pull request template, and CI workflow.

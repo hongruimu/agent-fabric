@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Add configurable workflow scope, source-of-truth references, runtime rules, linked `actualPath` metadata, verification suite generation, `generate --check`, and `verify --suite`.
 - Add configurable policy and phase-wrapper models so consuming projects can define risk gates, fast path rules, lifecycle phases, fallbacks, and migration rules without changing Agent Fabric source.
 - Add `agent-fabric inspect` to recover a portable config draft from initialized workflow sources.
+- Add legacy YAML workflow inspection for `agents.yml`, `policies.yml`, and `phase-wrappers.yml`, including a no-warning default runtime drift suite.
+- Add `inspect --from auto|fabric-json|legacy-yaml` importer selection to make migration behavior explicit and extensible.
 
 ## [0.1.0] - 2026-08-10
 

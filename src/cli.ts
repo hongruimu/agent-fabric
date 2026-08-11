@@ -7,9 +7,10 @@ import { inspectProject } from './commands/inspect.ts';
 import { printSchema } from './commands/schema.ts';
 import { verifyRuntime } from './commands/verify.ts';
 import { fail } from './core/errors.ts';
-import type { ParsedArgs, Runtime } from './types.ts';
+import type { InspectImporter, ParsedArgs, Runtime } from './types.ts';
 
 const supportedRuntimes: Runtime[] = ['claude', 'codex', 'gemini', 'all'];
+const supportedInspectImporters: InspectImporter[] = ['auto', 'fabric-json', 'legacy-yaml'];
 
 function main(): void {
   const args = parseArgs(process.argv.slice(2));
@@ -70,6 +71,14 @@ function parseArgs(argv: string[]): ParsedArgs {
       case '--preset':
         parsed.preset = requireValue(flag, rest.shift());
         break;
+      case '--from': {
+        const importer = requireValue(flag, rest.shift()) as InspectImporter;
+        if (!supportedInspectImporters.includes(importer)) {
+          fail(`Unsupported inspect importer: ${importer}`);
+        }
+        parsed.from = importer;
+        break;
+      }
       case '--target':
         parsed.target = requireValue(flag, rest.shift());
         break;
@@ -112,7 +121,7 @@ function requireValue(flag: string, value: string | undefined): string {
 }
 
 function printHelp(): void {
-  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init-config --preset web-api|monorepo|multi-project [--output <file>|--stdout]\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric inspect --target <dir> [--output <file>|--stdout]\n  agent-fabric schema\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--check] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric doctor --config <file>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all] [--suite]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
+  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init-config --preset web-api|monorepo|multi-project [--output <file>|--stdout]\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric inspect --target <dir> [--from auto|fabric-json|legacy-yaml] [--output <file>|--stdout]\n  agent-fabric schema\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--check] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric doctor --config <file>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all] [--suite]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
 }
 
 main();

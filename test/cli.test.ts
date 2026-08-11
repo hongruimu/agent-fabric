@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -178,6 +178,87 @@ function writeConfigWithCustomGovernance(dir: string): string {
   return configPath;
 }
 
+function writeLegacyYamlWorkflow(dir: string): void {
+  const workflowDir = join(dir, 'agent-workflow');
+  mkdirSync(workflowDir, { recursive: true });
+  writeFileSync(join(workflowDir, 'agents.yml'), `version: 1
+metadata:
+  name: legacy-demo-agent-workflow
+  description: Legacy YAML workflow
+defaults:
+  context_file: docs/current/CONTEXT.md
+projects:
+  web:
+    display_name: Legacy Web
+    agent_name: legacy-web-agent
+    runtime_agent_file: .claude/agents/legacy-web-agent.md
+    root: apps/web
+    actual_path: /workspace/legacy/apps/web
+    stack: react-vite-typescript
+    purpose: Web frontend
+    write_scope:
+      - apps/web/**
+    protected_scope:
+      - apps/api/**
+    read_before:
+      - docs/architecture/web.md
+    verify_commands:
+      - npm run lint --workspace apps/web
+    constraints:
+      - Keep UI changes inside apps/web.
+    completion_report:
+      - Changed files
+`);
+  writeFileSync(join(workflowDir, 'policies.yml'), `version: 1
+principles:
+  - Evidence before completion.
+risk_levels:
+  low:
+    description: Low risk updates.
+    required_gates:
+      - verification_before_completion
+quality_gates:
+  verification_before_completion:
+    superpowers_skill: superpowers:verification-before-completion
+    applies_when:
+      - Before claiming completion.
+    evidence:
+      - Fresh command output.
+    phase_hooks:
+      - phase4
+fast_path:
+  allowed_when:
+    - Documentation-only updates.
+  minimum_gates:
+    - verification_before_completion
+  not_allowed_when:
+    - Contract changes.
+runtime_adaptation:
+  codex:
+    source: installed skills
+    note: Use equivalent flow when missing.
+`);
+  writeFileSync(join(workflowDir, 'phase-wrappers.yml'), `version: 1
+principles:
+  - Legacy phases are thin wrappers.
+wrappers:
+  phase4:
+    legacy_name: Implementation
+    new_role: Execute plan with verification.
+    primary_tools:
+      - gsd_execute_phase
+    required_reads:
+      - .planning/phases/{phase}/PLAN.md
+    outputs:
+      - Code changes
+    blocking_rules:
+      - Critical review findings block archive.
+migration_rules:
+  archive_policy:
+    - Archive accepted changes through specs first.
+`);
+}
+
 test('init generates portable workflow files', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-init-'));
   const configPath = writeConfig(target);
@@ -299,6 +380,59 @@ test('inspect rejects targets without initialized workflow sources', () => {
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /agent-workflow\/agents.json does not exist/);
+});
+
+test('inspect can migrate legacy YAML workflow sources', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-yaml-'));
+  writeLegacyYamlWorkflow(target);
+
+  const output = run(['inspect', '--target', target, '--from', 'legacy-yaml', '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.project.name, 'legacy-demo');
+  assert.equal(config.project.docsDir, 'docs');
+  assert.equal(config.projects[0].agentName, 'legacy-web-agent');
+  assert.equal(config.projects[0].actualPath, '/workspace/legacy/apps/web');
+  assert.match(config.policies.principles[0], /Evidence/);
+  assert.equal(config.phaseWrappers.wrappers[0].id, 'phase4');
+  assert.equal(config.phaseWrappers.wrappers[0].role, 'Execute plan with verification.');
+  assert.match(config.verification.commands[0].command, /--no-warnings/);
+});
+
+test('inspect auto detects legacy YAML workflow sources', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-auto-yaml-'));
+  writeLegacyYamlWorkflow(target);
+
+  const output = run(['inspect', '--target', target, '--from', 'auto', '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.projects[0].id, 'web');
+  assert.equal(config.policies.riskLevels.low.requiredGates[0], 'verification_before_completion');
+});
+
+test('inspect respects explicit importer selection', () => {
+  const jsonTarget = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-json-only-'));
+  const yamlTarget = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-yaml-only-'));
+  const configPath = writeConfig(jsonTarget);
+  run(['init', '--config', configPath, '--target', jsonTarget]);
+  writeLegacyYamlWorkflow(yamlTarget);
+
+  const jsonResult = runFailure(['inspect', '--target', jsonTarget, '--from', 'legacy-yaml', '--stdout']);
+  const yamlResult = runFailure(['inspect', '--target', yamlTarget, '--from', 'fabric-json', '--stdout']);
+
+  assert.equal(jsonResult.status, 1);
+  assert.match(jsonResult.stderr, /agent-workflow\/agents.yml does not exist/);
+  assert.equal(yamlResult.status, 1);
+  assert.match(yamlResult.stderr, /agent-workflow\/agents.json does not exist/);
+});
+
+test('inspect rejects unsupported importers', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-invalid-from-'));
+
+  const result = runFailure(['inspect', '--target', target, '--from', 'unknown', '--stdout']);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Unsupported inspect importer: unknown/);
 });
 
 test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {

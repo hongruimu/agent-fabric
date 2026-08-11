@@ -128,12 +128,15 @@ export interface Registry {
 
 export type Runtime = 'claude' | 'codex' | 'gemini' | 'all';
 
+export type InspectImporter = 'auto' | 'fabric-json' | 'legacy-yaml';
+
 export type ParsedArgs = {
   command?: string;
   config?: string;
   output?: string;
   preset?: string;
   target?: string;
+  from?: InspectImporter;
   runtime?: Runtime;
   agent?: string;
   check?: boolean;

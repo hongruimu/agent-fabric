@@ -43,6 +43,7 @@ For an already initialized Agent Fabric workspace, generate a portable config dr
 ```bash
 agent-fabric inspect --target . --stdout
 agent-fabric inspect --target . --output agent-fabric.config.json
+agent-fabric inspect --target . --from legacy-yaml --stdout
 ```
 
 ## Commands
@@ -98,14 +99,29 @@ Reads initialized workflow sources and writes an `agent-fabric.config.json` draf
 ```bash
 agent-fabric inspect --target . --stdout
 agent-fabric inspect --target . --output agent-fabric.config.json
+agent-fabric inspect --target . --from auto --stdout
+agent-fabric inspect --target . --from fabric-json --stdout
+agent-fabric inspect --target . --from legacy-yaml --stdout
 ```
 
-Current sources:
+Importers:
+
+- `auto`: prefer Fabric JSON sources, then legacy YAML sources.
+- `fabric-json`: require initialized `agent-workflow/*.json` sources.
+- `legacy-yaml`: require legacy `agent-workflow/*.yml` sources.
+
+Current JSON sources:
 
 - `agent-workflow/agents.json`
 - `agent-workflow/policies.json`
 - `agent-workflow/phase-wrappers.json`
 - `agent-workflow/verification.json`
+
+Legacy YAML migration sources are also supported when JSON sources do not exist:
+
+- `agent-workflow/agents.yml`
+- `agent-workflow/policies.yml`
+- `agent-workflow/phase-wrappers.yml`
 
 ### `generate`
 

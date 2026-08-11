@@ -159,6 +159,8 @@ The config is intentionally generic. Project-specific rules live in config, not 
 - `workflow.scope`: human-readable scope rendered into every runtime.
 - `workflow.sourceOfTruth`: ordered authoritative artifacts for agents to follow.
 - `workflow.runtimeRules`: shared operating rules for Claude, Codex, and Gemini outputs.
+- `policies`: optional quality policy model for principles, risk levels, gates, fast path, and runtime adaptation.
+- `phaseWrappers`: optional lifecycle model for phase inputs, outputs, tools, gates, fallbacks, and migration rules.
 - `projects[].root`: logical project root used for boundaries and generated docs.
 - `projects[].actualPath`: optional concrete filesystem path for linked projects outside the controller workspace.
 - `verification.commands`: optional command suite persisted to `agent-workflow/verification.json` and runnable with `verify --suite`.

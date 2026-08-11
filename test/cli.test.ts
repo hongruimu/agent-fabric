@@ -98,6 +98,86 @@ function writeConfigWithVerification(dir: string): string {
   return configPath;
 }
 
+function writeConfigWithCustomGovernance(dir: string): string {
+  const configPath = writeConfig(dir);
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
+  config.policies = {
+    principles: [
+      'Specs store facts, planning stores execution state, quality gates store evidence.',
+      'Fast path can compress planning but cannot skip verification.',
+    ],
+    riskLevels: {
+      low: {
+        description: 'Documentation or low-risk metadata updates.',
+        requiredGates: ['verification_before_completion'],
+      },
+      high: {
+        description: 'Authentication, data model, or cross-project contract changes.',
+        requiredGates: ['brainstorming', 'implementation_plan', 'requesting_code_review', 'verification_before_completion'],
+      },
+    },
+    qualityGates: {
+      brainstorming: {
+        skill: 'superpowers:brainstorming',
+        appliesWhen: ['New features or behavior changes.'],
+        evidence: ['Record goals, non-goals, success criteria, and trade-offs.'],
+        phaseHooks: ['phase1', 'phase2'],
+      },
+      verification_before_completion: {
+        skill: 'superpowers:verification-before-completion',
+        appliesWhen: ['Before claiming completion.'],
+        evidence: ['Fresh command output or documented reason for skipped checks.'],
+        blockingRules: ['No fresh evidence means no completion claim.'],
+        phaseHooks: ['phase4', 'phase5'],
+      },
+    },
+    fastPath: {
+      allowedWhen: ['Documentation-only updates.'],
+      minimumGates: ['verification_before_completion'],
+      notAllowedWhen: ['Cross-project contract changes.'],
+    },
+    runtimeAdaptation: {
+      codex: {
+        source: 'installed quality-gate skills',
+        note: 'Use native skills when available; otherwise run the equivalent documented flow.',
+      },
+    },
+  };
+  config.phaseWrappers = {
+    sourceLayers: {
+      facts: 'openspec',
+      executionState: '.planning',
+      qualityGates: 'agent-workflow/policies.json',
+    },
+    wrappers: [
+      {
+        id: 'phase0',
+        legacyName: 'Project preparation',
+        role: 'Resume context and select active change.',
+        primaryTools: ['gsd_resume', 'openspec_context'],
+        requiredReads: ['openspec/project.md', '.planning/STATE.md'],
+        outputs: ['Active change or next-step recommendation.'],
+        fallback: ['docs/status.md'],
+      },
+      {
+        id: 'phase4',
+        legacyName: 'Implementation',
+        role: 'Execute plan with quality discipline.',
+        primaryTools: ['gsd_execute_phase', 'superpowers_verification_before_completion'],
+        requiredReads: ['openspec/changes/{change-id}/tasks.md', '.planning/phases/{phase}/PLAN.md'],
+        outputs: ['Code changes', '.planning/phases/{phase}/SUMMARY.md'],
+        requiredGates: ['verification_before_completion'],
+      },
+    ],
+    migrationRules: {
+      activeChangeResolution: ['Use the requested change when specified.'],
+      archivePolicy: ['Archive accepted changes through the specs layer first.'],
+    },
+  };
+  writeFileSync(configPath, JSON.stringify(config, null, 2));
+  return configPath;
+}
+
 test('init generates portable workflow files', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-init-'));
   const configPath = writeConfig(target);
@@ -216,6 +296,26 @@ test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   assert.match(proposal, /Problem/);
   assert.match(plan, /Verification Strategy/);
   assert.doesNotMatch(`${policies}\n${wrappers}\n${proposal}\n${plan}`, /ACGN|acgn/);
+});
+
+test('init can render custom policies and phase wrappers from config', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-custom-governance-'));
+  const configPath = writeConfigWithCustomGovernance(target);
+
+  run(['doctor', '--config', configPath]);
+  run(['init', '--config', configPath, '--target', target]);
+  const doctorOutput = run(['doctor', '--target', target]);
+
+  const policies = readFileSync(join(target, 'agent-workflow/policies.json'), 'utf8');
+  const wrappers = readFileSync(join(target, 'agent-workflow/phase-wrappers.json'), 'utf8');
+
+  assert.match(doctorOutput, /OK agent-workflow\/policies.json/);
+  assert.match(doctorOutput, /OK agent-workflow\/phase-wrappers.json/);
+  assert.match(policies, /Fast path can compress planning/);
+  assert.match(policies, /verification_before_completion/);
+  assert.match(policies, /installed quality-gate skills/);
+  assert.match(wrappers, /Project preparation/);
+  assert.match(wrappers, /activeChangeResolution/);
 });
 
 test('generate creates Claude, Codex, and Gemini runtime files', () => {

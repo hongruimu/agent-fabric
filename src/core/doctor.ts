@@ -102,20 +102,16 @@ function checkPolicySource(target: string, report: DoctorReport): void {
   requireNonEmptyStringArray(doc, 'policies', 'principles', report);
   requireRecord(doc, 'policies', 'riskLevels', report);
   const qualityGates = requireRecord(doc, 'policies', 'qualityGates', report);
-  requireRecord(doc, 'policies', 'tooling', report);
+  if (doc.tooling !== undefined) requireRecord(doc, 'policies', 'tooling', report);
+  if (doc.fastPath !== undefined) requireRecord(doc, 'policies', 'fastPath', report);
+  if (doc.runtimeAdaptation !== undefined) requireRecord(doc, 'policies', 'runtimeAdaptation', report);
 
-  if (qualityGates) {
-    for (const gate of [
-      'discovery.brainstorming',
-      'planning.implementation_plan',
-      'implementation.test_first',
-      'review.request_code_review',
-      'verification.before_completion',
-    ]) {
-      if (!Object.hasOwn(qualityGates, gate)) {
-        report.errors.push(`qualityGates.${gate} is required`);
-      }
-    }
+  const riskLevels = doc.riskLevels;
+  if (isRecord(riskLevels) && Object.keys(riskLevels).length === 0) {
+    report.errors.push('policies.riskLevels must be a non-empty object');
+  }
+  if (qualityGates && Object.keys(qualityGates).length === 0) {
+    report.errors.push('policies.qualityGates must be a non-empty object');
   }
 
   if (report.errors.length === before) report.ok.push(path);
@@ -141,11 +137,22 @@ function checkPhaseWrapperSource(target: string, report: DoctorReport): void {
       continue;
     }
     requireNonEmptyString(wrapper, wrapperPath, 'id', report);
-    requireNonEmptyString(wrapper, wrapperPath, 'goal', report);
-    requireNonEmptyStringArray(wrapper, wrapperPath, 'inputs', report);
+    if (wrapper.goal === undefined && wrapper.role === undefined) {
+      report.errors.push(`${wrapperPath}.goal or ${wrapperPath}.role is required`);
+    }
+    if (wrapper.goal !== undefined) requireNonEmptyString(wrapper, wrapperPath, 'goal', report);
+    if (wrapper.role !== undefined) requireNonEmptyString(wrapper, wrapperPath, 'role', report);
+    if (wrapper.legacyName !== undefined) requireNonEmptyString(wrapper, wrapperPath, 'legacyName', report);
+    if (wrapper.inputs !== undefined) requireNonEmptyStringArray(wrapper, wrapperPath, 'inputs', report);
+    if (wrapper.requiredReads !== undefined) requireNonEmptyStringArray(wrapper, wrapperPath, 'requiredReads', report);
+    if (wrapper.primaryTools !== undefined) requireNonEmptyStringArray(wrapper, wrapperPath, 'primaryTools', report);
     requireNonEmptyStringArray(wrapper, wrapperPath, 'outputs', report);
-    requireStringArray(wrapper, wrapperPath, 'requiredGates', report);
+    if (wrapper.requiredGates !== undefined) requireStringArray(wrapper, wrapperPath, 'requiredGates', report);
+    if (wrapper.fallback !== undefined) requireStringArray(wrapper, wrapperPath, 'fallback', report);
+    if (wrapper.blockingRules !== undefined) requireStringArray(wrapper, wrapperPath, 'blockingRules', report);
   }
+
+  if (doc.migrationRules !== undefined) requireRecord(doc, 'phaseWrappers', 'migrationRules', report);
 
   if (report.errors.length === before) report.ok.push(path);
 }

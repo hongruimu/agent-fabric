@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fail } from './errors.ts';
-import type { AgentFabricConfig, DoctorReport, Registry, VerificationSuiteConfig, WorkflowConfig } from '../types.ts';
+import type { AgentFabricConfig, DoctorReport, PhaseWrappersConfig, PoliciesConfig, Registry, VerificationSuiteConfig, WorkflowConfig } from '../types.ts';
 
 export function readConfig(path: string): AgentFabricConfig {
   const config = JSON.parse(readFileSync(path, 'utf8')) as AgentFabricConfig;
@@ -41,7 +41,7 @@ function collectConfigReportFromValue(config: AgentFabricConfig): DoctorReport {
     return report;
   }
 
-  requireOnlyKnownKeys(config, 'config', ['$schema', 'project', 'workflow', 'projects', 'verification'], report);
+  requireOnlyKnownKeys(config, 'config', ['$schema', 'project', 'workflow', 'policies', 'phaseWrappers', 'projects', 'verification'], report);
 
   if (!isRecord(config.project)) {
     report.errors.push('config.project must be an object');
@@ -59,6 +59,14 @@ function collectConfigReportFromValue(config: AgentFabricConfig): DoctorReport {
 
   if (config.workflow !== undefined) {
     collectWorkflowReport(config.workflow, 'config.workflow', report);
+  }
+
+  if (config.policies !== undefined) {
+    collectPoliciesReport(config.policies, 'config.policies', report);
+  }
+
+  if (config.phaseWrappers !== undefined) {
+    collectPhaseWrappersReport(config.phaseWrappers, 'config.phaseWrappers', report);
   }
 
   for (const [index, rawProject] of config.projects.entries()) {
@@ -103,6 +111,182 @@ function collectConfigReportFromValue(config: AgentFabricConfig): DoctorReport {
   }
 
   return report;
+}
+
+function collectPoliciesReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value)) {
+    report.errors.push(`${path} must be an object`);
+    return;
+  }
+
+  requireOnlyKnownKeys(value, path, ['principles', 'tooling', 'riskLevels', 'qualityGates', 'fastPath', 'runtimeAdaptation'], report);
+  const policies = value as unknown as PoliciesConfig;
+  if (policies.principles !== undefined) {
+    requireOptionalStringArray(policies.principles, `${path}.principles`, report);
+  }
+  if (policies.tooling !== undefined && !isRecord(policies.tooling)) {
+    report.errors.push(`${path}.tooling must be an object`);
+  }
+  if (policies.riskLevels !== undefined) {
+    collectRiskLevelsReport(policies.riskLevels, `${path}.riskLevels`, report);
+  }
+  if (policies.qualityGates !== undefined) {
+    collectQualityGatesReport(policies.qualityGates, `${path}.qualityGates`, report);
+  }
+  if (policies.fastPath !== undefined) {
+    collectFastPathReport(policies.fastPath, `${path}.fastPath`, report);
+  }
+  if (policies.runtimeAdaptation !== undefined) {
+    collectRuntimeAdaptationReport(policies.runtimeAdaptation, `${path}.runtimeAdaptation`, report);
+  }
+}
+
+function collectRiskLevelsReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value) || Object.keys(value).length === 0) {
+    report.errors.push(`${path} must be a non-empty object`);
+    return;
+  }
+  for (const [id, level] of Object.entries(value)) {
+    const levelPath = `${path}.${id}`;
+    if (Array.isArray(level)) {
+      requireOptionalStringArray(level, levelPath, report);
+      continue;
+    }
+    if (!isRecord(level)) {
+      report.errors.push(`${levelPath} must be an object or string array`);
+      continue;
+    }
+    requireOnlyKnownKeys(level, levelPath, ['description', 'requiredGates'], report);
+    if (level.description !== undefined && (typeof level.description !== 'string' || level.description.length === 0)) {
+      report.errors.push(`${levelPath}.description must be a non-empty string`);
+    }
+    requireOptionalStringArray(level.requiredGates, `${levelPath}.requiredGates`, report);
+  }
+}
+
+function collectQualityGatesReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value) || Object.keys(value).length === 0) {
+    report.errors.push(`${path} must be a non-empty object`);
+    return;
+  }
+  for (const [id, gate] of Object.entries(value)) {
+    const gatePath = `${path}.${id}`;
+    if (!isRecord(gate)) {
+      report.errors.push(`${gatePath} must be an object`);
+      continue;
+    }
+    requireOnlyKnownKeys(gate, gatePath, ['purpose', 'skill', 'superpowersSkill', 'appliesWhen', 'evidence', 'phaseHooks', 'blockingRules'], report);
+    for (const field of ['purpose', 'skill', 'superpowersSkill'] as const) {
+      if (gate[field] !== undefined && (typeof gate[field] !== 'string' || gate[field].length === 0)) {
+        report.errors.push(`${gatePath}.${field} must be a non-empty string`);
+      }
+    }
+    for (const field of ['appliesWhen', 'phaseHooks', 'blockingRules'] as const) {
+      if (gate[field] !== undefined) requireOptionalStringArray(gate[field], `${gatePath}.${field}`, report);
+    }
+    if (gate.evidence !== undefined && typeof gate.evidence !== 'string') {
+      requireOptionalStringArray(gate.evidence, `${gatePath}.evidence`, report);
+    }
+  }
+}
+
+function collectFastPathReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value)) {
+    report.errors.push(`${path} must be an object`);
+    return;
+  }
+  requireOnlyKnownKeys(value, path, ['allowedWhen', 'minimumGates', 'notAllowedWhen'], report);
+  for (const field of ['allowedWhen', 'minimumGates', 'notAllowedWhen'] as const) {
+    if (value[field] !== undefined) requireOptionalStringArray(value[field], `${path}.${field}`, report);
+  }
+}
+
+function collectRuntimeAdaptationReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value)) {
+    report.errors.push(`${path} must be an object`);
+    return;
+  }
+  for (const [runtime, adaptation] of Object.entries(value)) {
+    const adaptationPath = `${path}.${runtime}`;
+    if (!isRecord(adaptation)) {
+      report.errors.push(`${adaptationPath} must be an object`);
+      continue;
+    }
+    requireOnlyKnownKeys(adaptation, adaptationPath, ['source', 'note'], report);
+    for (const field of ['source', 'note'] as const) {
+      if (adaptation[field] !== undefined && (typeof adaptation[field] !== 'string' || adaptation[field].length === 0)) {
+        report.errors.push(`${adaptationPath}.${field} must be a non-empty string`);
+      }
+    }
+  }
+}
+
+function collectPhaseWrappersReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value)) {
+    report.errors.push(`${path} must be an object`);
+    return;
+  }
+
+  requireOnlyKnownKeys(value, path, ['sourceLayers', 'wrappers', 'migrationRules'], report);
+  const phaseWrappers = value as unknown as PhaseWrappersConfig;
+  if (phaseWrappers.sourceLayers !== undefined) {
+    collectStringRecordReport(phaseWrappers.sourceLayers, `${path}.sourceLayers`, report);
+  }
+  if (!Array.isArray(phaseWrappers.wrappers) || phaseWrappers.wrappers.length === 0) {
+    report.errors.push(`${path}.wrappers must be a non-empty array`);
+  } else {
+    for (const [index, wrapper] of phaseWrappers.wrappers.entries()) {
+      collectPhaseWrapperReport(wrapper, `${path}.wrappers.${index}`, report);
+    }
+  }
+  if (phaseWrappers.migrationRules !== undefined) {
+    collectStringArrayRecordReport(phaseWrappers.migrationRules, `${path}.migrationRules`, report);
+  }
+}
+
+function collectPhaseWrapperReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value)) {
+    report.errors.push(`${path} must be an object`);
+    return;
+  }
+  requireOnlyKnownKeys(value, path, ['id', 'legacyName', 'role', 'goal', 'primaryTools', 'requiredReads', 'inputs', 'outputs', 'fallback', 'requiredGates', 'blockingRules'], report);
+  if (typeof value.id !== 'string' || value.id.length === 0) {
+    report.errors.push(`${path}.id is required`);
+  }
+  if (value.role === undefined && value.goal === undefined) {
+    report.errors.push(`${path}.role or ${path}.goal is required`);
+  }
+  for (const field of ['legacyName', 'role', 'goal'] as const) {
+    if (value[field] !== undefined && (typeof value[field] !== 'string' || value[field].length === 0)) {
+      report.errors.push(`${path}.${field} must be a non-empty string`);
+    }
+  }
+  requireOptionalStringArray(value.outputs, `${path}.outputs`, report);
+  for (const field of ['primaryTools', 'requiredReads', 'inputs', 'fallback', 'requiredGates', 'blockingRules'] as const) {
+    if (value[field] !== undefined) requireOptionalStringArray(value[field], `${path}.${field}`, report);
+  }
+}
+
+function collectStringRecordReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value) || Object.keys(value).length === 0) {
+    report.errors.push(`${path} must be a non-empty object`);
+    return;
+  }
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item !== 'string' || item.length === 0) {
+      report.errors.push(`${path}.${key} must be a non-empty string`);
+    }
+  }
+}
+
+function collectStringArrayRecordReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value) || Object.keys(value).length === 0) {
+    report.errors.push(`${path} must be a non-empty object`);
+    return;
+  }
+  for (const [key, item] of Object.entries(value)) {
+    requireOptionalStringArray(item, `${path}.${key}`, report);
+  }
 }
 
 function collectWorkflowReport(value: unknown, path: string, report: DoctorReport): void {

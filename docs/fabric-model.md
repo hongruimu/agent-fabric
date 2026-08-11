@@ -69,6 +69,8 @@ Agent Fabric can describe controller-style workspaces without embedding a specif
 - `workflow.scope` captures the overall controller boundary.
 - `workflow.sourceOfTruth` captures authoritative files such as registries, policies, specs, planning state, or external architecture docs.
 - `workflow.runtimeRules` captures shared operating rules such as boundary confirmation, protected-scope escalation, generated-file drift handling, and completion verification.
+- `policies` captures governance rules such as principles, risk levels, quality gates, fast path rules, and runtime adaptation notes.
+- `phaseWrappers` captures lifecycle routing such as phase roles, primary tools, required reads, outputs, fallback artifacts, blocking rules, and migration policy.
 - `projects[].actualPath` maps a logical project entry to a concrete linked implementation path when the code lives outside the controller repository.
 - `verification.commands` captures reproducible local or CI commands that can be listed, run, and audited.
 

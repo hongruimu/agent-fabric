@@ -103,6 +103,115 @@ export const agentFabricConfigSchema = {
         runtimeRules: stringArray('Runtime-level operating rules shared by all generated agent instructions.'),
       },
     },
+    policies: {
+      type: 'object',
+      additionalProperties: false,
+      description: 'Optional quality policy model rendered to agent-workflow/policies.json.',
+      properties: {
+        principles: stringArray('High-level agent workflow principles.'),
+        tooling: freeformObject('Tool-layer metadata such as OpenSpec, GSD, or quality-gate tool roles.'),
+        riskLevels: {
+          type: 'object',
+          minProperties: 1,
+          description: 'Risk level definitions mapped to required gate IDs.',
+          additionalProperties: {
+            oneOf: [
+              stringArray('Required gate IDs.'),
+              {
+                type: 'object',
+                additionalProperties: false,
+                required: ['requiredGates'],
+                properties: {
+                  description: { type: 'string', minLength: 1 },
+                  requiredGates: stringArray('Required gate IDs.'),
+                },
+              },
+            ],
+          },
+        },
+        qualityGates: {
+          type: 'object',
+          minProperties: 1,
+          description: 'Quality gates keyed by portable gate ID.',
+          additionalProperties: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              purpose: { type: 'string', minLength: 1 },
+              skill: { type: 'string', minLength: 1 },
+              superpowersSkill: { type: 'string', minLength: 1 },
+              appliesWhen: stringArray('Conditions that require this gate.'),
+              evidence: {
+                oneOf: [
+                  { type: 'string', minLength: 1 },
+                  stringArray('Evidence expected from this gate.'),
+                ],
+              },
+              phaseHooks: stringArray('Lifecycle phase IDs where this gate applies.'),
+              blockingRules: stringArray('Rules that block completion or promotion.'),
+            },
+          },
+        },
+        fastPath: {
+          type: 'object',
+          additionalProperties: false,
+          description: 'Conditions for compressed lightweight workflow paths.',
+          properties: {
+            allowedWhen: stringArray('Conditions where fast path is allowed.'),
+            minimumGates: stringArray('Gate IDs that still apply on fast path.'),
+            notAllowedWhen: stringArray('Conditions where fast path is forbidden.'),
+          },
+        },
+        runtimeAdaptation: {
+          type: 'object',
+          description: 'Runtime-specific notes for mapping generic gates to runtime capabilities.',
+          additionalProperties: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              source: { type: 'string', minLength: 1 },
+              note: { type: 'string', minLength: 1 },
+            },
+          },
+        },
+      },
+    },
+    phaseWrappers: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['wrappers'],
+      description: 'Optional lifecycle wrapper model rendered to agent-workflow/phase-wrappers.json.',
+      properties: {
+        sourceLayers: stringRecord('Named source layers used by lifecycle phases.'),
+        wrappers: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['id', 'outputs'],
+            anyOf: [
+              { required: ['goal'] },
+              { required: ['role'] },
+            ],
+            properties: {
+              id: { type: 'string', minLength: 1 },
+              legacyName: { type: 'string', minLength: 1 },
+              role: { type: 'string', minLength: 1 },
+              goal: { type: 'string', minLength: 1 },
+              primaryTools: stringArray('Tools or skills used by this phase.'),
+              requiredReads: stringArray('Artifacts that must be read before this phase.'),
+              inputs: stringArray('Inputs consumed by this phase.'),
+              outputs: stringArray('Outputs produced by this phase.'),
+              fallback: stringArray('Fallback artifacts for migration or compatibility.'),
+              requiredGates: stringArray('Gate IDs required by this phase.'),
+              blockingRules: stringArray('Rules that block phase promotion.'),
+            },
+          },
+        },
+        migrationRules: stringArrayRecord('Migration rule groups keyed by portable rule ID.'),
+      },
+    },
     verification: {
       type: 'object',
       additionalProperties: false,
@@ -134,5 +243,31 @@ function stringArray(description: string): object {
     minItems: 1,
     description,
     items: { type: 'string', minLength: 1 },
+  };
+}
+
+function stringRecord(description: string): object {
+  return {
+    type: 'object',
+    minProperties: 1,
+    description,
+    additionalProperties: { type: 'string', minLength: 1 },
+  };
+}
+
+function stringArrayRecord(description: string): object {
+  return {
+    type: 'object',
+    minProperties: 1,
+    description,
+    additionalProperties: stringArray('Rule statements.'),
+  };
+}
+
+function freeformObject(description: string): object {
+  return {
+    type: 'object',
+    description,
+    additionalProperties: true,
   };
 }

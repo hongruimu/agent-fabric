@@ -193,6 +193,324 @@
         }
       }
     },
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional quality policy model rendered to agent-workflow/policies.json.",
+      "properties": {
+        "principles": {
+          "type": "array",
+          "minItems": 1,
+          "description": "High-level agent workflow principles.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tooling": {
+          "type": "object",
+          "description": "Tool-layer metadata such as OpenSpec, GSD, or quality-gate tool roles.",
+          "additionalProperties": true
+        },
+        "riskLevels": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Risk level definitions mapped to required gate IDs.",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "description": "Required gate IDs.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "requiredGates"
+                ],
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "requiredGates": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "Required gate IDs.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "qualityGates": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Quality gates keyed by portable gate ID.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "purpose": {
+                "type": "string",
+                "minLength": 1
+              },
+              "skill": {
+                "type": "string",
+                "minLength": 1
+              },
+              "superpowersSkill": {
+                "type": "string",
+                "minLength": 1
+              },
+              "appliesWhen": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Conditions that require this gate.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "evidence": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "Evidence expected from this gate.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                ]
+              },
+              "phaseHooks": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Lifecycle phase IDs where this gate applies.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "blockingRules": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Rules that block completion or promotion.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "fastPath": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Conditions for compressed lightweight workflow paths.",
+          "properties": {
+            "allowedWhen": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Conditions where fast path is allowed.",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "minimumGates": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Gate IDs that still apply on fast path.",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "notAllowedWhen": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Conditions where fast path is forbidden.",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "runtimeAdaptation": {
+          "type": "object",
+          "description": "Runtime-specific notes for mapping generic gates to runtime capabilities.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "phaseWrappers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wrappers"
+      ],
+      "description": "Optional lifecycle wrapper model rendered to agent-workflow/phase-wrappers.json.",
+      "properties": {
+        "sourceLayers": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Named source layers used by lifecycle phases.",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "wrappers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "outputs"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "goal"
+                ]
+              },
+              {
+                "required": [
+                  "role"
+                ]
+              }
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "legacyName": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "goal": {
+                "type": "string",
+                "minLength": 1
+              },
+              "primaryTools": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Tools or skills used by this phase.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "requiredReads": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Artifacts that must be read before this phase.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "inputs": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Inputs consumed by this phase.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "outputs": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Outputs produced by this phase.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "fallback": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Fallback artifacts for migration or compatibility.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "requiredGates": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Gate IDs required by this phase.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "blockingRules": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Rules that block phase promotion.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "migrationRules": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Migration rule groups keyed by portable rule ID.",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Rule statements.",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
     "verification": {
       "type": "object",
       "additionalProperties": false,

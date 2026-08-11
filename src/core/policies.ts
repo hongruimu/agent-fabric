@@ -1,3 +1,13 @@
+import type { AgentFabricConfig, PhaseWrappersConfig, PoliciesConfig } from '../types.ts';
+
+export function buildPolicies(config: AgentFabricConfig): PoliciesConfig | object {
+  return config.policies ?? defaultPolicies();
+}
+
+export function buildPhaseWrappers(config: AgentFabricConfig): PhaseWrappersConfig | object {
+  return config.phaseWrappers ?? defaultPhaseWrappers();
+}
+
 export function defaultPolicies(): object {
   return {
     version: 1,

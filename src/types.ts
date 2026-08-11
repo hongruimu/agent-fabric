@@ -6,6 +6,8 @@ export interface AgentFabricConfig {
     docsDir?: string;
   };
   workflow?: WorkflowConfig;
+  policies?: PoliciesConfig;
+  phaseWrappers?: PhaseWrappersConfig;
   projects: ProjectConfig[];
   verification?: VerificationSuiteConfig;
 }
@@ -20,6 +22,61 @@ export interface WorkflowSource {
   label: string;
   path?: string;
   description?: string;
+}
+
+export interface PoliciesConfig {
+  principles?: string[];
+  tooling?: Record<string, unknown>;
+  riskLevels?: Record<string, RiskLevelConfig | string[]>;
+  qualityGates?: Record<string, QualityGateConfig>;
+  fastPath?: FastPathConfig;
+  runtimeAdaptation?: Record<string, RuntimeAdaptationConfig>;
+}
+
+export interface RiskLevelConfig {
+  description?: string;
+  requiredGates: string[];
+}
+
+export interface QualityGateConfig {
+  purpose?: string;
+  skill?: string;
+  superpowersSkill?: string;
+  appliesWhen?: string[];
+  evidence?: string | string[];
+  phaseHooks?: string[];
+  blockingRules?: string[];
+}
+
+export interface FastPathConfig {
+  allowedWhen?: string[];
+  minimumGates?: string[];
+  notAllowedWhen?: string[];
+}
+
+export interface RuntimeAdaptationConfig {
+  source?: string;
+  note?: string;
+}
+
+export interface PhaseWrappersConfig {
+  sourceLayers?: Record<string, string>;
+  wrappers: PhaseWrapperConfig[];
+  migrationRules?: Record<string, string[]>;
+}
+
+export interface PhaseWrapperConfig {
+  id: string;
+  legacyName?: string;
+  role?: string;
+  goal?: string;
+  primaryTools?: string[];
+  requiredReads?: string[];
+  inputs?: string[];
+  outputs: string[];
+  fallback?: string[];
+  requiredGates?: string[];
+  blockingRules?: string[];
 }
 
 export interface VerificationSuiteConfig {

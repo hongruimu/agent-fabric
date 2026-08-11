@@ -22,6 +22,73 @@
       "Run verification commands before claiming completion."
     ]
   },
+  "policies": {
+    "principles": [
+      "Specs store facts, planning stores execution state, and quality gates store evidence.",
+      "Fast path can compress planning but cannot skip verification."
+    ],
+    "riskLevels": {
+      "low": {
+        "description": "Documentation or low-risk metadata updates.",
+        "requiredGates": ["verification_before_completion"]
+      },
+      "high": {
+        "description": "Authentication, data model, or cross-project contract changes.",
+        "requiredGates": ["brainstorming", "implementation_plan", "requesting_code_review", "verification_before_completion"]
+      }
+    },
+    "qualityGates": {
+      "brainstorming": {
+        "skill": "superpowers:brainstorming",
+        "appliesWhen": ["New features or behavior changes."],
+        "evidence": ["Record goals, non-goals, success criteria, and trade-offs."],
+        "phaseHooks": ["phase1", "phase2"]
+      },
+      "verification_before_completion": {
+        "skill": "superpowers:verification-before-completion",
+        "appliesWhen": ["Before claiming completion."],
+        "evidence": ["Fresh command output or documented reason for skipped checks."],
+        "blockingRules": ["No fresh evidence means no completion claim."],
+        "phaseHooks": ["phase4", "phase5"]
+      }
+    },
+    "fastPath": {
+      "allowedWhen": ["Documentation-only updates."],
+      "minimumGates": ["verification_before_completion"],
+      "notAllowedWhen": ["Cross-project contract changes."]
+    }
+  },
+  "phaseWrappers": {
+    "sourceLayers": {
+      "facts": "openspec",
+      "executionState": ".planning",
+      "qualityGates": "agent-workflow/policies.json"
+    },
+    "wrappers": [
+      {
+        "id": "phase1",
+        "legacyName": "Intent shaping",
+        "role": "Clarify intent and create a proposal before implementation.",
+        "primaryTools": ["superpowers:brainstorming", "openspec_propose"],
+        "requiredReads": ["agent-workflow/policies.json", "openspec/project.md"],
+        "outputs": ["openspec/changes/{change-id}/proposal.md"],
+        "requiredGates": ["brainstorming"]
+      },
+      {
+        "id": "phase4",
+        "legacyName": "Implementation",
+        "role": "Execute the plan inside declared project boundaries.",
+        "primaryTools": ["gsd_execute_phase", "superpowers:verification-before-completion"],
+        "requiredReads": ["openspec/changes/{change-id}/tasks.md", ".planning/phases/{phase}/PLAN.md"],
+        "outputs": ["Code changes", ".planning/phases/{phase}/SUMMARY.md"],
+        "requiredGates": ["verification_before_completion"]
+      }
+    ],
+    "migrationRules": {
+      "activeChangeResolution": ["Use the requested change when specified."],
+      "archivePolicy": ["Archive accepted changes through the specs layer first."]
+    }
+  },
   "projects": [
     {
       "id": "web",

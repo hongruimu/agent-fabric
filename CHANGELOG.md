@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Add config JSON Schema output with `agent-fabric schema` and pre-init config validation through `doctor --config`.
 - Add `init-config` presets for `web-api`, `monorepo`, and `multi-project` starter configs.
 - Add configurable workflow scope, source-of-truth references, runtime rules, linked `actualPath` metadata, verification suite generation, `generate --check`, and `verify --suite`.
+- Add configurable policy and phase-wrapper models so consuming projects can define risk gates, fast path rules, lifecycle phases, fallbacks, and migration rules without changing Agent Fabric source.
 
 ## [0.1.0] - 2026-08-10
 

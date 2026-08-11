@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { buildRegistry, buildVerificationSuite, readConfig } from '../core/config.ts';
 import { fail } from '../core/errors.ts';
 import { writeJson, writeText } from '../core/files.ts';
-import { defaultPhaseWrappers, defaultPolicies } from '../core/policies.ts';
+import { buildPhaseWrappers, buildPolicies } from '../core/policies.ts';
 import type { ParsedArgs } from '../types.ts';
 import {
   renderAgentWorkflowReadme,
@@ -34,8 +34,8 @@ export function initProject(args: ParsedArgs): void {
   const registry = buildRegistry(config);
 
   writeJson(target, 'agent-workflow/agents.json', registry);
-  writeJson(target, 'agent-workflow/policies.json', defaultPolicies());
-  writeJson(target, 'agent-workflow/phase-wrappers.json', defaultPhaseWrappers());
+  writeJson(target, 'agent-workflow/policies.json', buildPolicies(config));
+  writeJson(target, 'agent-workflow/phase-wrappers.json', buildPhaseWrappers(config));
   writeJson(target, 'agent-workflow/verification.json', buildVerificationSuite(config));
   writeText(target, 'agent-workflow/README.md', renderAgentWorkflowReadme(config));
   writeText(target, 'agent-workflow/templates/implementation-log.md', renderImplementationLogTemplate());

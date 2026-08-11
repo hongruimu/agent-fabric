@@ -7,6 +7,7 @@ import { test } from 'node:test';
 
 const root = new URL('..', import.meta.url).pathname;
 const cli = join(root, 'src/cli.ts');
+const bin = join(root, 'bin/agent-fabric.js');
 
 function run(args: string[], cwd = root): string {
   return execFileSync(process.execPath, ['--experimental-strip-types', cli, ...args], {
@@ -917,4 +918,14 @@ test('help documents commands', () => {
   assert.match(output, /agent-fabric generate/);
   assert.match(output, /agent-fabric doctor/);
   assert.match(output, /agent-fabric verify/);
+});
+
+test('package bin wrapper runs the CLI', () => {
+  const output = execFileSync(process.execPath, [bin, '--help'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+
+  assert.match(output, /Agent Fabric/);
+  assert.match(output, /agent-fabric inspect/);
 });

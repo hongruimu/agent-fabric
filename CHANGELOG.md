@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Point package binaries at a stable JavaScript wrapper that invokes the TypeScript CLI with Node.js type stripping.
 - Split inspect internals into source importers, runtime Markdown importers, shared utilities, and gap reporting modules.
 - Document package install usage and add a dry-run pack script for release checks.
 

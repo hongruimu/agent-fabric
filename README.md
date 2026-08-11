@@ -19,6 +19,8 @@ Early preview. The first CLI is dependency-free and runs on Node.js 22+ with exp
 - Node.js `>=22.6.0`
 - No runtime npm dependencies for the current preview CLI
 
+The published CLI uses a small JavaScript wrapper that invokes the TypeScript source with Node.js type stripping, so `agent-fabric` and `agentfabric` work as package binaries.
+
 ## Quick Start
 
 Run without installing:

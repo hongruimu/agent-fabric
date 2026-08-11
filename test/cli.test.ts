@@ -33,12 +33,26 @@ function writeConfig(dir: string): string {
       description: 'Demo multi-project workspace',
       docsDir: 'docs',
     },
+    workflow: {
+      scope: 'Demo controller workspace with linked implementation projects',
+      sourceOfTruth: [
+        { label: 'Agent Registry', path: 'agent-workflow/agents.json' },
+        { label: 'Quality Gates', path: 'agent-workflow/policies.json' },
+        { label: 'Architecture Docs', path: 'docs/architecture/' },
+        { label: 'Planning State', path: '.planning/' },
+      ],
+      runtimeRules: [
+        'Confirm the selected project before editing implementation files.',
+        'Ask the controller to split cross-project work before changing protected scopes.',
+      ],
+    },
     projects: [
       {
         id: 'web',
         displayName: 'Demo Web',
         agentName: 'demo-web-agent',
         root: 'apps/web',
+        actualPath: '/workspace/demo/apps/web',
         purpose: 'Web frontend',
         stack: 'react-vite-typescript',
         writeScope: ['apps/web/**'],
@@ -53,6 +67,7 @@ function writeConfig(dir: string): string {
         displayName: 'Demo API',
         agentName: 'demo-api-agent',
         root: 'apps/api',
+        actualPath: '/workspace/demo/apps/api',
         purpose: 'Backend API',
         stack: 'node-fastify-typescript',
         writeScope: ['apps/api/**'],
@@ -67,6 +82,22 @@ function writeConfig(dir: string): string {
   return configPath;
 }
 
+function writeConfigWithVerification(dir: string): string {
+  const configPath = writeConfig(dir);
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
+  config.verification = {
+    commands: [
+      {
+        id: 'custom-node-check',
+        command: `${process.execPath} -e "console.log('custom verification ok')"`,
+        description: 'Demo custom verification command',
+      },
+    ],
+  };
+  writeFileSync(configPath, JSON.stringify(config, null, 2));
+  return configPath;
+}
+
 test('init generates portable workflow files', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-init-'));
   const configPath = writeConfig(target);
@@ -76,11 +107,15 @@ test('init generates portable workflow files', () => {
   assert.match(output, /WROTE agent-workflow\/agents.json/);
   assert.ok(existsSync(join(target, 'agent-workflow/agents.json')));
   assert.ok(existsSync(join(target, 'agent-workflow/policies.json')));
+  assert.ok(existsSync(join(target, 'agent-workflow/verification.json')));
   assert.ok(existsSync(join(target, 'openspec/project.md')));
   assert.ok(existsSync(join(target, '.planning/STATE.md')));
   assert.ok(existsSync(join(target, 'tools/agent-workflow-verify.sh')));
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /demo-web-agent/);
+  assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /Demo controller workspace/);
+  assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /\/workspace\/demo\/apps\/web/);
   assert.match(readFileSync(join(target, 'tools/agent-workflow-verify.sh'), 'utf8'), /--list/);
+  assert.match(readFileSync(join(target, 'tools/agent-workflow-verify.sh'), 'utf8'), /--suite/);
 });
 
 test('schema prints the Agent Fabric config JSON schema', () => {
@@ -193,8 +228,29 @@ test('generate creates Claude, Codex, and Gemini runtime files', () => {
   assert.match(output, /WROTE \.claude\/agents\/demo-web-agent.md/);
   assert.match(output, /WROTE AGENTS.md/);
   assert.match(output, /WROTE GEMINI.md/);
+  assert.match(readFileSync(join(target, '.claude/agents/demo-web-agent.md'), 'utf8'), /Architecture Docs/);
+  assert.match(readFileSync(join(target, '.claude/agents/demo-web-agent.md'), 'utf8'), /Actual implementation path/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /demo-api-agent/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Demo controller workspace/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Actual Path: `\/workspace\/demo\/apps\/web`/);
   assert.match(readFileSync(join(target, 'GEMINI.md'), 'utf8'), /agent-workflow\/policies.json/);
+  assert.match(readFileSync(join(target, 'GEMINI.md'), 'utf8'), /Ask the controller to split cross-project work/);
+});
+
+test('generate check mode detects runtime drift without writing files', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-generate-check-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  run(['generate', '--target', target, '--runtime', 'all']);
+
+  const okOutput = run(['generate', '--target', target, '--runtime', 'all', '--check']);
+  writeFileSync(join(target, 'AGENTS.md'), 'manual drift\n');
+  const result = runFailure(['generate', '--target', target, '--runtime', 'all', '--check']);
+
+  assert.match(okOutput, /OK AGENTS.md/);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /DRIFT AGENTS.md/);
+  assert.equal(readFileSync(join(target, 'AGENTS.md'), 'utf8'), 'manual drift\n');
 });
 
 test('generate can preview Codex runtime to stdout without writing files', () => {
@@ -270,7 +326,21 @@ test('doctor validates workflow sources after init', () => {
   assert.match(output, /OK agent-workflow\/agents.json/);
   assert.match(output, /OK agent-workflow\/policies.json/);
   assert.match(output, /OK agent-workflow\/phase-wrappers.json/);
+  assert.match(output, /OK agent-workflow\/verification.json/);
   assert.match(output, /OK agent-workflow templates/);
+});
+
+test('doctor rejects invalid verification source shape', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-doctor-invalid-verification-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeFileSync(join(target, 'agent-workflow/verification.json'), JSON.stringify({ commands: [{ id: '' }] }, null, 2));
+
+  const result = runFailure(['doctor', '--target', target]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /verification.commands.0.id must be a non-empty string/);
+  assert.match(result.stderr, /verification.commands.0.command must be a non-empty string/);
 });
 
 test('doctor rejects invalid project source shape', () => {
@@ -308,6 +378,21 @@ test('verify can list its verification suite', () => {
 
   assert.match(output, /agent-fabric doctor --target/);
   assert.match(output, /runtime drift check/);
+});
+
+test('verify can list and run configured verification suite commands', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-suite-'));
+  const configPath = writeConfigWithVerification(target);
+  run(['init', '--config', configPath, '--target', target]);
+
+  const listOutput = run(['verify', '--target', target, '--list']);
+  const runOutput = run(['verify', '--target', target, '--suite']);
+
+  assert.match(readFileSync(join(target, 'agent-workflow/verification.json'), 'utf8'), /custom-node-check/);
+  assert.match(listOutput, /custom-node-check/);
+  assert.match(listOutput, /custom verification ok/);
+  assert.match(runOutput, /==> custom-node-check/);
+  assert.match(runOutput, /custom verification ok/);
 });
 
 test('help documents commands', () => {

@@ -59,6 +59,11 @@ export const agentFabricConfigSchema = {
           displayName: { type: 'string', minLength: 1 },
           agentName: { type: 'string', minLength: 1 },
           root: { type: 'string', minLength: 1 },
+          actualPath: {
+            type: 'string',
+            minLength: 1,
+            description: 'Optional concrete filesystem path when the implementation project is linked outside the controller workspace.',
+          },
           purpose: { type: 'string', minLength: 1 },
           stack: { type: 'string', minLength: 1 },
           writeScope: stringArray('Paths this project agent may edit.'),
@@ -67,6 +72,56 @@ export const agentFabricConfigSchema = {
           verifyCommands: stringArray('Commands used as completion evidence for this project.'),
           constraints: stringArray('Project-specific implementation constraints.'),
           completionReport: stringArray('Items expected in completion summaries.'),
+        },
+      },
+    },
+    workflow: {
+      type: 'object',
+      additionalProperties: false,
+      description: 'Optional workflow-level instructions rendered into runtime files.',
+      properties: {
+        scope: {
+          type: 'string',
+          minLength: 1,
+          description: 'Human-readable scope for the controller workspace and linked projects.',
+        },
+        sourceOfTruth: {
+          type: 'array',
+          minItems: 1,
+          description: 'Ordered source artifacts that agents should treat as authoritative.',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['label'],
+            properties: {
+              label: { type: 'string', minLength: 1 },
+              path: { type: 'string', minLength: 1 },
+              description: { type: 'string', minLength: 1 },
+            },
+          },
+        },
+        runtimeRules: stringArray('Runtime-level operating rules shared by all generated agent instructions.'),
+      },
+    },
+    verification: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['commands'],
+      description: 'Optional configured verification suite commands.',
+      properties: {
+        commands: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['id', 'command'],
+            properties: {
+              id: { type: 'string', minLength: 1 },
+              command: { type: 'string', minLength: 1 },
+              description: { type: 'string' },
+            },
+          },
         },
       },
     },

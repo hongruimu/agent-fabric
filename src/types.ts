@@ -1,10 +1,35 @@
 export interface AgentFabricConfig {
+  $schema?: string;
   project: {
     name: string;
     description?: string;
     docsDir?: string;
   };
+  workflow?: WorkflowConfig;
   projects: ProjectConfig[];
+  verification?: VerificationSuiteConfig;
+}
+
+export interface WorkflowConfig {
+  scope?: string;
+  sourceOfTruth?: WorkflowSource[];
+  runtimeRules?: string[];
+}
+
+export interface WorkflowSource {
+  label: string;
+  path?: string;
+  description?: string;
+}
+
+export interface VerificationSuiteConfig {
+  commands: VerificationCommand[];
+}
+
+export interface VerificationCommand {
+  id: string;
+  command: string;
+  description?: string;
 }
 
 export interface ProjectConfig {
@@ -12,6 +37,7 @@ export interface ProjectConfig {
   displayName: string;
   agentName: string;
   root: string;
+  actualPath?: string;
   purpose: string;
   stack: string;
   writeScope: string[];
@@ -28,6 +54,11 @@ export interface Registry {
     name: string;
     description: string;
     status: string;
+  };
+  workflow: {
+    scope: string;
+    sourceOfTruth: WorkflowSource[];
+    runtimeRules: string[];
   };
   defaults: {
     deviationPolicy: string;
@@ -48,7 +79,9 @@ export type ParsedArgs = {
   target?: string;
   runtime?: Runtime;
   agent?: string;
+  check?: boolean;
   list?: boolean;
+  suite?: boolean;
   stdout?: boolean;
   help?: boolean;
 };

@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Refactor CLI internals into command, core, runtime, and template modules while preserving behavior.
 - Add config JSON Schema output with `agent-fabric schema` and pre-init config validation through `doctor --config`.
 - Add `init-config` presets for `web-api`, `monorepo`, and `multi-project` starter configs.
+- Add configurable workflow scope, source-of-truth references, runtime rules, linked `actualPath` metadata, verification suite generation, `generate --check`, and `verify --suite`.
 
 ## [0.1.0] - 2026-08-10
 

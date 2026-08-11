@@ -5,12 +5,30 @@
     "description": "Demo multi-project workspace",
     "docsDir": "docs"
   },
+  "workflow": {
+    "scope": "Demo controller workspace with linked implementation projects",
+    "sourceOfTruth": [
+      { "label": "Agent Registry", "path": "agent-workflow/agents.json" },
+      { "label": "Quality Gates", "path": "agent-workflow/policies.json" },
+      { "label": "Phase Wrappers", "path": "agent-workflow/phase-wrappers.json" },
+      { "label": "Verification Suite", "path": "agent-workflow/verification.json" },
+      { "label": "OpenSpec Specs", "path": "openspec/specs/" },
+      { "label": "Planning State", "path": ".planning/" }
+    ],
+    "runtimeRules": [
+      "Confirm the selected project before editing implementation files.",
+      "Keep changes inside the selected project's write scope unless a controller splits cross-project work.",
+      "Do not edit protected scopes directly from a subproject task.",
+      "Run verification commands before claiming completion."
+    ]
+  },
   "projects": [
     {
       "id": "web",
       "displayName": "Demo Web",
       "agentName": "demo-web-agent",
       "root": "apps/web",
+      "actualPath": "/workspace/demo/apps/web",
       "purpose": "Web frontend",
       "stack": "react-vite-typescript",
       "writeScope": ["apps/web/**"],
@@ -25,6 +43,7 @@
       "displayName": "Demo API",
       "agentName": "demo-api-agent",
       "root": "apps/api",
+      "actualPath": "/workspace/demo/apps/api",
       "purpose": "Backend API",
       "stack": "node-fastify-typescript",
       "writeScope": ["apps/api/**"],
@@ -34,5 +53,14 @@
       "constraints": ["Keep API changes inside apps/api."],
       "completionReport": ["Changed files", "API contract changes"]
     }
-  ]
+  ],
+  "verification": {
+    "commands": [
+      {
+        "id": "runtime-drift",
+        "command": "agent-fabric generate --runtime all --target . --check",
+        "description": "Ensure generated runtime instructions match workflow sources."
+      }
+    ]
+  }
 }

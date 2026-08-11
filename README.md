@@ -8,7 +8,7 @@ Agent Fabric turns a small project configuration into a reusable agent workflow 
 - Quality-gate policy inspired by Superpowers discipline.
 - Phase wrapper metadata for OpenSpec + GSD-style planning.
 - Runtime instructions for Claude, Codex, and Gemini.
-- Local verification entrypoint for generated runtime drift.
+- Local verification suites and generated runtime drift checks.
 
 ## Status
 
@@ -64,6 +64,7 @@ Generates portable workflow files:
 - `agent-workflow/agents.json`
 - `agent-workflow/policies.json`
 - `agent-workflow/phase-wrappers.json`
+- `agent-workflow/verification.json`
 - `agent-workflow/templates/implementation-log.md`
 - `agent-workflow/templates/phase-handoff.md`
 - `openspec/config.yaml`
@@ -93,6 +94,7 @@ agent-fabric generate --runtime codex --target .
 agent-fabric generate --runtime gemini --target .
 agent-fabric generate --runtime all --target .
 agent-fabric generate --runtime codex --target . --stdout
+agent-fabric generate --runtime all --target . --check
 agent-fabric generate --runtime claude --target . --agent demo-web-agent --stdout
 ```
 
@@ -102,7 +104,7 @@ Outputs:
 - Codex: `AGENTS.md`
 - Gemini: `GEMINI.md`
 
-Use `--stdout` to preview generated output without writing files. Use `--agent <project|agent>` with `--runtime claude` to preview or write a single Claude agent file.
+Use `--stdout` to preview generated output without writing files. Use `--check` to detect generated runtime drift without overwriting files. Use `--agent <project|agent>` with `--runtime claude` to preview or write a single Claude agent file.
 
 ### `schema`
 
@@ -127,7 +129,10 @@ Runs source validation and checks generated runtime files for drift:
 ```bash
 agent-fabric verify --target .
 agent-fabric verify --list --target .
+agent-fabric verify --suite --target .
 ```
+
+`verify --suite` runs commands from `agent-workflow/verification.json` in order and stops on the first failing command.
 
 ### `doctor`
 
@@ -144,7 +149,19 @@ Checks include:
 - `agent-workflow/agents.json` registry shape, scopes, runtime agent metadata, and required lists.
 - `agent-workflow/policies.json` risk levels, quality gates, and tool-layer metadata.
 - `agent-workflow/phase-wrappers.json` lifecycle inputs, outputs, and required gates.
+- `agent-workflow/verification.json` configured command suite shape.
 - Required OpenSpec, planning, workflow, and handoff templates.
+
+## Config Shape
+
+The config is intentionally generic. Project-specific rules live in config, not in Agent Fabric source:
+
+- `workflow.scope`: human-readable scope rendered into every runtime.
+- `workflow.sourceOfTruth`: ordered authoritative artifacts for agents to follow.
+- `workflow.runtimeRules`: shared operating rules for Claude, Codex, and Gemini outputs.
+- `projects[].root`: logical project root used for boundaries and generated docs.
+- `projects[].actualPath`: optional concrete filesystem path for linked projects outside the controller workspace.
+- `verification.commands`: optional command suite persisted to `agent-workflow/verification.json` and runnable with `verify --suite`.
 
 ## Example Config
 

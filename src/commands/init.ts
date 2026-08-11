@@ -1,6 +1,6 @@
 import { chmodSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { buildRegistry, readConfig } from '../core/config.ts';
+import { buildRegistry, buildVerificationSuite, readConfig } from '../core/config.ts';
 import { fail } from '../core/errors.ts';
 import { writeJson, writeText } from '../core/files.ts';
 import { defaultPhaseWrappers, defaultPolicies } from '../core/policies.ts';
@@ -36,6 +36,7 @@ export function initProject(args: ParsedArgs): void {
   writeJson(target, 'agent-workflow/agents.json', registry);
   writeJson(target, 'agent-workflow/policies.json', defaultPolicies());
   writeJson(target, 'agent-workflow/phase-wrappers.json', defaultPhaseWrappers());
+  writeJson(target, 'agent-workflow/verification.json', buildVerificationSuite(config));
   writeText(target, 'agent-workflow/README.md', renderAgentWorkflowReadme(config));
   writeText(target, 'agent-workflow/templates/implementation-log.md', renderImplementationLogTemplate());
   writeText(target, 'agent-workflow/templates/phase-handoff.md', renderPhaseHandoffTemplate());

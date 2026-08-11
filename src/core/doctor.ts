@@ -7,6 +7,7 @@ export function collectDoctorReport(target: string): DoctorReport {
   checkRegistrySource(target, report);
   checkPolicySource(target, report);
   checkPhaseWrapperSource(target, report);
+  checkVerificationSource(target, report);
   checkTemplateFiles(target, report);
   return report;
 }
@@ -18,8 +19,14 @@ function checkRegistrySource(target: string, report: DoctorReport): void {
   if (!isRecord(doc)) return;
 
   requireRecord(doc, 'registry', 'metadata', report);
+  const workflow = requireRecord(doc, 'registry', 'workflow', report);
   requireRecord(doc, 'registry', 'defaults', report);
   const projects = requireRecord(doc, 'registry', 'projects', report);
+  if (workflow) {
+    requireNonEmptyString(workflow, 'registry.workflow', 'scope', report);
+    requireWorkflowSources(workflow, 'registry.workflow', 'sourceOfTruth', report);
+    requireNonEmptyStringArray(workflow, 'registry.workflow', 'runtimeRules', report);
+  }
   if (!projects) return;
 
   for (const [projectId, value] of Object.entries(projects)) {
@@ -31,6 +38,9 @@ function checkRegistrySource(target: string, report: DoctorReport): void {
 
     for (const field of ['id', 'displayName', 'agentName', 'root', 'purpose', 'stack', 'runtimeAgentFile']) {
       requireNonEmptyString(value, projectPath, field, report);
+    }
+    if (value.actualPath !== undefined) {
+      requireNonEmptyString(value, projectPath, 'actualPath', report);
     }
     for (const field of ['writeScope', 'protectedScope', 'readBefore', 'verifyCommands', 'constraints', 'completionReport']) {
       requireNonEmptyStringArray(value, projectPath, field, report);
@@ -49,6 +59,34 @@ function checkRegistrySource(target: string, report: DoctorReport): void {
 
     if (typeof value.runtimeAgentFile === 'string') {
       checkRuntimeAgentFrontmatter(target, projectPath, value.runtimeAgentFile, value.agentName, report);
+    }
+  }
+
+  if (report.errors.length === before) report.ok.push(path);
+}
+
+function checkVerificationSource(target: string, report: DoctorReport): void {
+  const path = 'agent-workflow/verification.json';
+  const before = report.errors.length;
+  const doc = readJsonForDoctor(target, path, report);
+  if (!isRecord(doc)) return;
+
+  const commands = doc.commands;
+  if (!Array.isArray(commands)) {
+    report.errors.push('verification.commands must be an array');
+    return;
+  }
+
+  for (const [index, command] of commands.entries()) {
+    const commandPath = `verification.commands.${index}`;
+    if (!isRecord(command)) {
+      report.errors.push(`${commandPath} must be an object`);
+      continue;
+    }
+    requireNonEmptyString(command, commandPath, 'id', report);
+    requireNonEmptyString(command, commandPath, 'command', report);
+    if (command.description !== undefined) {
+      requireNonEmptyString(command, commandPath, 'description', report);
     }
   }
 
@@ -223,6 +261,34 @@ function requireNonEmptyStringArray(
     return undefined;
   }
   return value;
+}
+
+function requireWorkflowSources(
+  parent: Record<string, unknown>,
+  path: string,
+  field: string,
+  report: DoctorReport,
+): void {
+  const value = parent[field];
+  if (!Array.isArray(value) || value.length === 0) {
+    report.errors.push(`${path}.${field} must be a non-empty array`);
+    return;
+  }
+
+  for (const [index, source] of value.entries()) {
+    const sourcePath = `${path}.${field}.${index}`;
+    if (!isRecord(source)) {
+      report.errors.push(`${sourcePath} must be an object`);
+      continue;
+    }
+    requireNonEmptyString(source, sourcePath, 'label', report);
+    if (source.path !== undefined) {
+      requireNonEmptyString(source, sourcePath, 'path', report);
+    }
+    if (source.description !== undefined) {
+      requireNonEmptyString(source, sourcePath, 'description', report);
+    }
+  }
 }
 
 function requireStringArray(

@@ -8,9 +8,10 @@ Agent Fabric is a portability layer for agent-driven software work. It does not 
 
 `agent-workflow/` stores the operational contract for agents:
 
-- `agents.json`: project boundaries, write scopes, protected scopes, required reads, and verification commands.
+- `agents.json`: workflow scope, source-of-truth references, runtime rules, project boundaries, write scopes, protected scopes, required reads, and verification commands.
 - `policies.json`: risk levels, quality gates, and evidence expectations inspired by Superpowers discipline.
 - `phase-wrappers.json`: lifecycle routing across facts, planning state, and generated runtime instructions.
+- `verification.json`: configured command suite for local or CI verification.
 - `templates/`: implementation log and phase handoff templates.
 
 ### OpenSpec
@@ -45,7 +46,7 @@ Runtime files are generated artifacts:
 
 Do not treat generated runtime instructions as source of truth. Update `agent-workflow/agents.json`, then run `agent-fabric generate` and `agent-fabric verify`.
 
-Runtime generation supports two modes: write generated files to disk, or preview them with `agent-fabric generate --stdout`. Claude project agents can also be filtered with `--agent <project|agent>` so teams can inspect or refresh one handoff file without touching every runtime output.
+Runtime generation supports three modes: write generated files to disk, preview them with `agent-fabric generate --stdout`, or check drift with `agent-fabric generate --check`. Claude project agents can also be filtered with `--agent <project|agent>` so teams can inspect or refresh one handoff file without touching every runtime output.
 
 ## Validation
 
@@ -57,8 +58,19 @@ Agent Fabric separates source validation from generated artifact drift checks:
 - `agent-fabric doctor --target .` validates the Agent Registry, quality policies, phase wrappers, required templates, and runtime frontmatter when generated files already exist.
 - `agent-fabric verify --target .` runs `doctor` first, then compares generated runtime outputs with the files on disk.
 - `agent-fabric verify --list --target .` prints the verification suite without running it.
+- `agent-fabric verify --suite --target .` runs configured commands from `agent-workflow/verification.json` in order.
 
-This mirrors the ACGN workflow lesson that source contracts and runtime artifacts need separate checks: source files should be valid before generation, and generated runtime files should be reproducible after generation.
+This keeps source contracts and runtime artifacts separately checkable: source files should be valid before generation, and generated runtime files should be reproducible after generation.
+
+## Portable Workflow Description
+
+Agent Fabric can describe controller-style workspaces without embedding a specific product name:
+
+- `workflow.scope` captures the overall controller boundary.
+- `workflow.sourceOfTruth` captures authoritative files such as registries, policies, specs, planning state, or external architecture docs.
+- `workflow.runtimeRules` captures shared operating rules such as boundary confirmation, protected-scope escalation, generated-file drift handling, and completion verification.
+- `projects[].actualPath` maps a logical project entry to a concrete linked implementation path when the code lives outside the controller repository.
+- `verification.commands` captures reproducible local or CI commands that can be listed, run, and audited.
 
 ## Lifecycle
 
@@ -71,6 +83,7 @@ This mirrors the ACGN workflow lesson that source contracts and runtime artifact
 7. Implement inside declared project boundaries.
 8. Record verification evidence before claiming completion.
 9. Regenerate runtime instructions when project boundaries or rules change.
+10. Use `generate --check` or `verify` to detect runtime drift before handoff.
 
 ## Portability Rules
 

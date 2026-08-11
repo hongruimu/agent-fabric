@@ -104,15 +104,17 @@ agent-fabric inspect --target . --from fabric-json --stdout
 agent-fabric inspect --target . --from legacy-yaml --stdout
 agent-fabric inspect --target . --from codex-agents --stdout
 agent-fabric inspect --target . --from claude-agents --stdout
+agent-fabric inspect --target . --from gemini-agents --stdout
 ```
 
 Importers:
 
-- `auto`: prefer Fabric JSON sources, then legacy YAML sources, then Codex `AGENTS.md`, then Claude `.claude/agents/*.md`.
+- `auto`: prefer Fabric JSON sources, then legacy YAML sources, then Codex `AGENTS.md`, then Claude `.claude/agents/*.md`, then Gemini `GEMINI.md`.
 - `fabric-json`: require initialized `agent-workflow/*.json` sources.
 - `legacy-yaml`: require legacy `agent-workflow/*.yml` sources.
 - `codex-agents`: parse `AGENTS.md` runtime instructions into a reviewable config draft.
 - `claude-agents`: parse `.claude/agents/*.md` runtime instructions into a reviewable config draft.
+- `gemini-agents`: parse `GEMINI.md` runtime instructions into a reviewable config draft.
 
 Current JSON sources:
 

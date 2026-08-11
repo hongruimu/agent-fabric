@@ -128,7 +128,7 @@ export interface Registry {
 
 export type Runtime = 'claude' | 'codex' | 'gemini' | 'all';
 
-export type InspectImporter = 'auto' | 'fabric-json' | 'legacy-yaml' | 'codex-agents' | 'claude-agents';
+export type InspectImporter = 'auto' | 'fabric-json' | 'legacy-yaml' | 'codex-agents' | 'claude-agents' | 'gemini-agents';
 
 export type ParsedArgs = {
   command?: string;

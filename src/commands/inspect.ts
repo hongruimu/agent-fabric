@@ -34,6 +34,8 @@ function buildConfigDraft(target: string, importer: InspectImporter): AgentFabri
       return buildConfigDraftFromCodexAgents(target);
     case 'claude-agents':
       return buildConfigDraftFromClaudeAgents(target);
+    case 'gemini-agents':
+      return buildConfigDraftFromGeminiAgents(target);
   }
 }
 
@@ -42,6 +44,7 @@ function buildConfigDraftAuto(target: string): AgentFabricConfig {
   if (existsSync(resolve(target, 'agent-workflow/agents.yml'))) return buildConfigDraftFromYaml(target);
   if (existsSync(resolve(target, 'AGENTS.md'))) return buildConfigDraftFromCodexAgents(target);
   if (existsSync(resolve(target, '.claude/agents'))) return buildConfigDraftFromClaudeAgents(target);
+  if (existsSync(resolve(target, 'GEMINI.md'))) return buildConfigDraftFromGeminiAgents(target);
   fail('agent-workflow/agents.json does not exist');
 }
 
@@ -133,34 +136,58 @@ function buildConfigDraftFromYaml(target: string): AgentFabricConfig {
 }
 
 function buildConfigDraftFromCodexAgents(target: string): AgentFabricConfig {
-  const path = resolve(target, 'AGENTS.md');
-  if (!existsSync(path)) fail('AGENTS.md does not exist');
+  return buildConfigDraftFromRootRuntimeMarkdown(target, {
+    path: 'AGENTS.md',
+    runtimeName: 'Codex',
+    projectName: 'codex-agents-workspace',
+    description: 'Imported from Codex AGENTS.md runtime instructions.',
+    rulesHeading: 'Runtime Rules',
+    fallbackScope: 'Imported Codex runtime workspace.',
+    fallbackSourceOfTruth: { label: 'Codex Runtime', path: 'AGENTS.md' },
+  });
+}
+
+function buildConfigDraftFromGeminiAgents(target: string): AgentFabricConfig {
+  return buildConfigDraftFromRootRuntimeMarkdown(target, {
+    path: 'GEMINI.md',
+    runtimeName: 'Gemini',
+    projectName: 'gemini-agents-workspace',
+    description: 'Imported from Gemini GEMINI.md runtime instructions.',
+    rulesHeading: 'Operating Rules',
+    fallbackScope: 'Imported Gemini runtime workspace.',
+    fallbackSourceOfTruth: { label: 'Gemini Runtime', path: 'GEMINI.md' },
+  });
+}
+
+function buildConfigDraftFromRootRuntimeMarkdown(target: string, options: {
+  path: string;
+  runtimeName: string;
+  projectName: string;
+  description: string;
+  rulesHeading: string;
+  fallbackScope: string;
+  fallbackSourceOfTruth: NonNullable<AgentFabricConfig['workflow']>['sourceOfTruth'][number];
+}): AgentFabricConfig {
+  const path = resolve(target, options.path);
+  if (!existsSync(path)) fail(`${options.path} does not exist`);
   const content = readFileSync(path, 'utf8');
-  const scope = sectionContent(content, 'Scope') || 'Imported Codex runtime workspace.';
+  const scope = sectionContent(content, 'Scope') || options.fallbackScope;
   const sourceOfTruth = parseSourceOfTruth(sectionContent(content, 'Source Of Truth'));
-  const runtimeRules = parseBullets(sectionContent(content, 'Runtime Rules'));
+  const runtimeRules = parseBullets(sectionContent(content, options.rulesHeading));
   const projects = parseProjectBoundaries(sectionContent(content, 'Project Boundaries'));
 
   return {
     project: {
-      name: inferProjectNameFromProjects(projects) ?? 'codex-agents-workspace',
-      description: 'Imported from Codex AGENTS.md runtime instructions.',
+      name: inferSharedProjectPrefix(projects) ?? options.projectName,
+      description: options.description,
     },
     workflow: {
       scope,
-      sourceOfTruth: sourceOfTruth.length > 0 ? sourceOfTruth : [{ label: 'Codex Runtime', path: 'AGENTS.md' }],
-      runtimeRules: runtimeRules.length > 0 ? runtimeRules : ['Review imported runtime instructions before implementation.'],
+      sourceOfTruth: sourceOfTruth.length > 0 ? sourceOfTruth : [options.fallbackSourceOfTruth],
+      runtimeRules: runtimeRules.length > 0 ? runtimeRules : [`Review imported ${options.runtimeName} runtime instructions before implementation.`],
     },
     projects,
-    verification: {
-      commands: [
-        {
-          id: 'runtime-drift',
-          command: `${currentCliCommand()} generate --runtime all --target . --check`,
-          description: 'Ensure generated runtime instructions match Agent Fabric workflow sources.',
-        },
-      ],
-    },
+    verification: runtimeDriftVerification(),
   };
 }
 
@@ -183,15 +210,19 @@ function buildConfigDraftFromClaudeAgents(target: string): AgentFabricConfig {
       runtimeRules: first.runtimeRules.length > 0 ? first.runtimeRules : ['Review imported Claude agent instructions before implementation.'],
     },
     projects: parsed.map((agent) => agent.project),
-    verification: {
-      commands: [
-        {
-          id: 'runtime-drift',
-          command: `${currentCliCommand()} generate --runtime all --target . --check`,
-          description: 'Ensure generated runtime instructions match Agent Fabric workflow sources.',
-        },
-      ],
-    },
+    verification: runtimeDriftVerification(),
+  };
+}
+
+function runtimeDriftVerification(): NonNullable<AgentFabricConfig['verification']> {
+  return {
+    commands: [
+      {
+        id: 'runtime-drift',
+        command: `${currentCliCommand()} generate --runtime all --target . --check`,
+        description: 'Ensure generated runtime instructions match Agent Fabric workflow sources.',
+      },
+    ],
   };
 }
 

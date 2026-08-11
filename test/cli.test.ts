@@ -491,6 +491,76 @@ Minimal runtime workspace.
   assert.equal(config.projects[0].verifyCommands[0], 'npm test');
 });
 
+test('inspect can migrate Gemini runtime instructions', () => {
+  const source = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-gemini-source-'));
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-gemini-runtime-'));
+  const configPath = writeConfig(source);
+  run(['init', '--config', configPath, '--target', source]);
+  run(['generate', '--target', source, '--runtime', 'gemini']);
+  writeFileSync(join(target, 'GEMINI.md'), readFileSync(join(source, 'GEMINI.md'), 'utf8'));
+
+  const output = run(['inspect', '--target', target, '--from', 'gemini-agents', '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.project.name, 'gemini-agents-workspace');
+  assert.match(config.workflow.scope, /Demo controller workspace/);
+  assert.deepEqual(config.workflow.runtimeRules, [
+    'Confirm the selected project before editing implementation files.',
+    'Ask the controller to split cross-project work before changing protected scopes.',
+  ]);
+  assert.deepEqual(config.projects.map((project) => project.id), ['web', 'api']);
+  assert.equal(config.projects[0].agentName, 'demo-web-agent');
+  assert.equal(config.projects[0].root, 'apps/web');
+  assert.equal(config.projects[0].actualPath, '/workspace/demo/apps/web');
+  assert.deepEqual(config.projects[0].writeScope, ['apps/web/**']);
+  assert.equal(config.projects[0].stack, 'unknown');
+  assert.match(config.verification.commands[0].command, /--no-warnings/);
+});
+
+test('inspect auto detects Gemini runtime instructions when structured and other runtime sources are absent', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-auto-gemini-'));
+  writeFileSync(join(target, 'GEMINI.md'), `# GEMINI.md
+
+## Scope
+
+Minimal Gemini runtime workspace.
+
+## Source Of Truth
+
+- Runtime Instructions: \`GEMINI.md\`
+
+## Operating Rules
+
+- Confirm target boundaries.
+
+## Project Boundaries
+
+### app
+
+- Agent: \`app-agent\`
+- Purpose: App implementation
+- Root: \`apps/app\`
+- Write Scope:
+  - \`apps/app/**\`
+- Protected Scope:
+  - \`packages/core/**\`
+- Required Reads:
+  - \`docs/app.md\`
+- Verification Commands:
+  - \`npm test\`
+- Constraints:
+  - Keep app changes isolated.
+`);
+
+  const output = run(['inspect', '--target', target, '--from', 'auto', '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.projects[0].id, 'app');
+  assert.equal(config.projects[0].agentName, 'app-agent');
+  assert.equal(config.projects[0].verifyCommands[0], 'npm test');
+  assert.deepEqual(config.workflow.runtimeRules, ['Confirm target boundaries.']);
+});
+
 test('inspect can migrate Claude agent runtime instructions', () => {
   const source = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-claude-source-'));
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-claude-runtime-'));

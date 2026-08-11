@@ -53,7 +53,7 @@ Runtime generation supports three modes: write generated files to disk, preview 
 Agent Fabric separates source validation from generated artifact drift checks:
 
 - `agent-fabric init-config --preset <name>` creates a starter config for common workspace shapes before initialization.
-- `agent-fabric inspect --target . --from auto --stdout` creates a config draft from initialized JSON `agent-workflow/` sources, legacy YAML workflow sources, Codex `AGENTS.md`, or Claude `.claude/agents/*.md` runtime instructions.
+- `agent-fabric inspect --target . --from auto --stdout` creates a config draft from initialized JSON `agent-workflow/` sources, legacy YAML workflow sources, Codex `AGENTS.md`, Claude `.claude/agents/*.md`, or Gemini `GEMINI.md` runtime instructions.
 - `agent-fabric schema` prints the JSON Schema for `agent-fabric.config.json`; the same schema is stored in `schemas/agent-fabric.schema.json` for editor integration.
 - `agent-fabric doctor --config agent-fabric.config.json` validates a config before initialization.
 - `agent-fabric doctor --target .` validates the Agent Registry, quality policies, phase wrappers, required templates, and runtime frontmatter when generated files already exist.
@@ -78,7 +78,7 @@ Agent Fabric can describe controller-style workspaces without embedding a specif
 ## Lifecycle
 
 1. Create a starter config with `agent-fabric init-config --preset <name>` or write one manually.
-2. For an already initialized workspace, optionally recover a draft with `agent-fabric inspect --target . --from auto --output agent-fabric.config.json`; this can migrate `agents.yml`, `policies.yml`, `phase-wrappers.yml`, a structured `AGENTS.md`, or Claude `.claude/agents/*.md` into the portable config shape.
+2. For an already initialized workspace, optionally recover a draft with `agent-fabric inspect --target . --from auto --output agent-fabric.config.json`; this can migrate `agents.yml`, `policies.yml`, `phase-wrappers.yml`, a structured `AGENTS.md`, Claude `.claude/agents/*.md`, or Gemini `GEMINI.md` into the portable config shape.
 3. Validate the config with `agent-fabric doctor --config agent-fabric.config.json`.
 4. Initialize the fabric with `agent-fabric init`.
 5. Capture or update facts in `openspec/`.

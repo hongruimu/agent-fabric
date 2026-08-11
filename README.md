@@ -102,13 +102,17 @@ agent-fabric inspect --target . --output agent-fabric.config.json
 agent-fabric inspect --target . --from auto --stdout
 agent-fabric inspect --target . --from fabric-json --stdout
 agent-fabric inspect --target . --from legacy-yaml --stdout
+agent-fabric inspect --target . --from codex-agents --stdout
+agent-fabric inspect --target . --from claude-agents --stdout
 ```
 
 Importers:
 
-- `auto`: prefer Fabric JSON sources, then legacy YAML sources.
+- `auto`: prefer Fabric JSON sources, then legacy YAML sources, then Codex `AGENTS.md`, then Claude `.claude/agents/*.md`.
 - `fabric-json`: require initialized `agent-workflow/*.json` sources.
 - `legacy-yaml`: require legacy `agent-workflow/*.yml` sources.
+- `codex-agents`: parse `AGENTS.md` runtime instructions into a reviewable config draft.
+- `claude-agents`: parse `.claude/agents/*.md` runtime instructions into a reviewable config draft.
 
 Current JSON sources:
 
@@ -122,6 +126,8 @@ Legacy YAML migration sources are also supported when JSON sources do not exist:
 - `agent-workflow/agents.yml`
 - `agent-workflow/policies.yml`
 - `agent-workflow/phase-wrappers.yml`
+
+Codex runtime migration is best-effort because Markdown runtime files may omit machine-readable fields. Missing values are filled with conservative placeholders such as `unknown` or `<review-required>`.
 
 ### `generate`
 

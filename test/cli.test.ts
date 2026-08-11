@@ -426,6 +426,145 @@ test('inspect respects explicit importer selection', () => {
   assert.match(yamlResult.stderr, /agent-workflow\/agents.json does not exist/);
 });
 
+test('inspect can migrate Codex AGENTS.md runtime instructions', () => {
+  const source = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-codex-source-'));
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-codex-runtime-'));
+  const configPath = writeConfig(source);
+  run(['init', '--config', configPath, '--target', source]);
+  run(['generate', '--target', source, '--runtime', 'codex']);
+  writeFileSync(join(target, 'AGENTS.md'), readFileSync(join(source, 'AGENTS.md'), 'utf8'));
+
+  const output = run(['inspect', '--target', target, '--from', 'codex-agents', '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.project.name, 'codex-agents-workspace');
+  assert.match(config.workflow.scope, /Demo controller workspace/);
+  assert.deepEqual(config.projects.map((project) => project.id), ['web', 'api']);
+  assert.equal(config.projects[0].agentName, 'demo-web-agent');
+  assert.equal(config.projects[0].root, 'apps/web');
+  assert.equal(config.projects[0].actualPath, '/workspace/demo/apps/web');
+  assert.deepEqual(config.projects[0].writeScope, ['apps/web/**']);
+  assert.equal(config.projects[0].stack, 'unknown');
+  assert.match(config.verification.commands[0].command, /--no-warnings/);
+});
+
+test('inspect auto detects Codex AGENTS.md when structured sources are absent', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-auto-codex-'));
+  writeFileSync(join(target, 'AGENTS.md'), `# AGENTS.md
+
+## Scope
+
+Minimal runtime workspace.
+
+## Source Of Truth
+
+- Runtime Instructions: \`AGENTS.md\`
+
+## Runtime Rules
+
+- Confirm target boundaries.
+
+## Project Boundaries
+
+### app
+
+- Agent: \`app-agent\`
+- Purpose: App implementation
+- Root: \`apps/app\`
+- Write Scope:
+  - \`apps/app/**\`
+- Protected Scope:
+  - \`packages/core/**\`
+- Required Reads:
+  - \`docs/app.md\`
+- Verification Commands:
+  - \`npm test\`
+- Constraints:
+  - Keep app changes isolated.
+`);
+
+  const output = run(['inspect', '--target', target, '--from', 'auto', '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.projects[0].id, 'app');
+  assert.equal(config.projects[0].agentName, 'app-agent');
+  assert.equal(config.projects[0].verifyCommands[0], 'npm test');
+});
+
+test('inspect can migrate Claude agent runtime instructions', () => {
+  const source = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-claude-source-'));
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-claude-runtime-'));
+  const configPath = writeConfig(source);
+  run(['init', '--config', configPath, '--target', source]);
+  run(['generate', '--target', source, '--runtime', 'claude']);
+  mkdirSync(join(target, '.claude/agents'), { recursive: true });
+  writeFileSync(
+    join(target, '.claude/agents/demo-web-agent.md'),
+    readFileSync(join(source, '.claude/agents/demo-web-agent.md'), 'utf8'),
+  );
+  writeFileSync(
+    join(target, '.claude/agents/demo-api-agent.md'),
+    readFileSync(join(source, '.claude/agents/demo-api-agent.md'), 'utf8'),
+  );
+
+  const output = run(['inspect', '--target', target, '--from', 'claude-agents', '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.project.name, 'claude-agents-workspace');
+  assert.deepEqual(config.projects.map((project) => project.agentName), ['demo-api-agent', 'demo-web-agent']);
+  assert.equal(config.projects[1].id, 'web');
+  assert.equal(config.projects[1].root, 'apps/web');
+  assert.equal(config.projects[1].actualPath, '/workspace/demo/apps/web');
+  assert.deepEqual(config.projects[1].verifyCommands, ['npm run lint --workspace apps/web']);
+  assert.match(config.workflow.scope, /Demo controller workspace/);
+  assert.match(config.verification.commands[0].command, /--no-warnings/);
+});
+
+test('inspect auto detects Claude agents when structured and Codex sources are absent', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-auto-claude-'));
+  mkdirSync(join(target, '.claude/agents'), { recursive: true });
+  writeFileSync(join(target, '.claude/agents/app-agent.md'), `---
+name: app-agent
+description: App agent.
+---
+
+# App Agent
+
+You are responsible for \`apps/app\` (App implementation).
+
+## Required Reads
+
+- \`docs/app.md\`
+
+## Write Scope
+
+- \`apps/app/**\`
+
+## Protected Scope
+
+- \`packages/core/**\`
+
+## Stack
+
+- \`node-typescript\`
+
+## Constraints
+
+- Keep app changes isolated.
+
+## Verification Commands
+
+- \`npm test\`
+`);
+
+  const output = run(['inspect', '--target', target, '--from', 'auto', '--stdout']);
+  const config = JSON.parse(output);
+
+  assert.equal(config.projects[0].agentName, 'app-agent');
+  assert.equal(config.projects[0].root, 'apps/app');
+  assert.equal(config.projects[0].stack, 'node-typescript');
+});
+
 test('inspect rejects unsupported importers', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-inspect-invalid-from-'));
 

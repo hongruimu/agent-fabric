@@ -4,6 +4,7 @@ import { fail } from '../core/errors.ts';
 import { parseYaml } from '../core/yaml.ts';
 
 export function currentCliCommand(): string {
+  if (process.env.AGENT_FABRIC_CLI_COMMAND) return process.env.AGENT_FABRIC_CLI_COMMAND;
   const entry = process.argv[1];
   if (entry.endsWith('.ts')) return `node --no-warnings --experimental-strip-types ${entry}`;
   return 'agent-fabric';

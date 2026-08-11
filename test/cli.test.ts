@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -923,6 +923,23 @@ test('help documents commands', () => {
 test('package bin wrapper runs the CLI', () => {
   const output = execFileSync(process.execPath, [bin, '--help'], {
     cwd: root,
+    encoding: 'utf8',
+  });
+
+  assert.match(output, /Agent Fabric/);
+  assert.match(output, /agent-fabric inspect/);
+});
+
+test('package bin wrapper runs when installed under node_modules', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-node-modules-'));
+  const packageDir = join(target, 'node_modules/agent-fabric');
+  mkdirSync(packageDir, { recursive: true });
+  cpSync(join(root, 'bin'), join(packageDir, 'bin'), { recursive: true });
+  cpSync(join(root, 'src'), join(packageDir, 'src'), { recursive: true });
+  writeFileSync(join(packageDir, 'package.json'), JSON.stringify({ type: 'module' }));
+
+  const output = execFileSync(process.execPath, [join(packageDir, 'bin/agent-fabric.js'), '--help'], {
+    cwd: target,
     encoding: 'utf8',
   });
 

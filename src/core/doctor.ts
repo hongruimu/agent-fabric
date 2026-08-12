@@ -42,9 +42,10 @@ function checkRegistrySource(target: string, report: DoctorReport): void {
     if (value.actualPath !== undefined) {
       requireNonEmptyString(value, projectPath, 'actualPath', report);
     }
-    for (const field of ['writeScope', 'protectedScope', 'readBefore', 'verifyCommands', 'constraints', 'completionReport']) {
+    for (const field of ['writeScope', 'protectedScope', 'readBefore', 'constraints', 'completionReport']) {
       requireNonEmptyStringArray(value, projectPath, field, report);
     }
+    requireStringArray(value, projectPath, 'verifyCommands', report);
 
     if (typeof value.id === 'string' && value.id !== projectId) {
       report.errors.push(`${projectPath}.id must match project key`);
@@ -263,8 +264,8 @@ function requireNonEmptyStringArray(
     report.errors.push(`${path}.${field} must be a non-empty array`);
     return undefined;
   }
-  if (!value.every((item) => typeof item === 'string')) {
-    report.errors.push(`${path}.${field} must contain only strings`);
+  if (!value.every((item) => typeof item === 'string' && item.length > 0)) {
+    report.errors.push(`${path}.${field} must contain only non-empty strings`);
     return undefined;
   }
   return value;

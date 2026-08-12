@@ -8,6 +8,17 @@ export function indentedBullets(values: string[], code = false): string {
   return bulletList(values, code).split('\n').map((line) => `  ${line}`).join('\n') + '\n';
 }
 
+export function verificationBullets(values: string[]): string {
+  if (values.length === 0) {
+    return '- Verification commands are not configured yet; bind an existing project or materialize a starter first.';
+  }
+  return bulletList(values, true);
+}
+
+export function indentedVerificationBullets(values: string[]): string {
+  return verificationBullets(values).split('\n').map((line) => `  ${line}`).join('\n') + '\n';
+}
+
 export function sourceList(sources: WorkflowSource[]): string {
   return sources.map((source) => {
     const separator = source.path || source.description ? ':' : '';

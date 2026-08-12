@@ -26,6 +26,10 @@ Document the stable architecture facts an implementation agent must read before 
 }
 
 export function renderProjectRootReadme(project: ProjectConfig): string {
+  const verification = project.verifyCommands.length === 0
+    ? '- Verification commands are not configured yet; bind an existing project or materialize a starter first.'
+    : project.verifyCommands.map((command) => `- \`${command}\``).join('\n');
+
   return `# ${project.displayName}
 
 Project ID: \`${project.id}\`
@@ -48,6 +52,6 @@ ${project.readBefore.map((path) => `- \`${path}\``).join('\n')}
 
 ## Verification
 
-${project.verifyCommands.map((command) => `- \`${command}\``).join('\n')}
+${verification}
 `;
 }

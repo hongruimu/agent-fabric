@@ -31,6 +31,11 @@ export const agentFabricConfigSchema = {
           default: 'docs',
           description: 'Project documentation directory used for default context references.',
         },
+        materialization: {
+          type: 'string',
+          enum: ['workflow-only', 'adopt-existing', 'starter-backed'],
+          description: 'How concrete implementation files are bound to this workflow.',
+        },
       },
     },
     projects: {
@@ -69,7 +74,7 @@ export const agentFabricConfigSchema = {
           writeScope: stringArray('Paths this project agent may edit.'),
           protectedScope: stringArray('Paths this project agent must not edit directly.'),
           readBefore: stringArray('Required context files to read before implementation.'),
-          verifyCommands: stringArray('Commands used as completion evidence for this project.'),
+          verifyCommands: optionalStringArray('Commands used as completion evidence for this project. Empty means no real project verification command has been bound yet.'),
           constraints: stringArray('Project-specific implementation constraints.'),
           completionReport: stringArray('Items expected in completion summaries.'),
         },
@@ -241,6 +246,14 @@ function stringArray(description: string): object {
   return {
     type: 'array',
     minItems: 1,
+    description,
+    items: { type: 'string', minLength: 1 },
+  };
+}
+
+function optionalStringArray(description: string): object {
+  return {
+    type: 'array',
     description,
     items: { type: 'string', minLength: 1 },
   };

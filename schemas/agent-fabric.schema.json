@@ -35,6 +35,15 @@
           "minLength": 1,
           "default": "docs",
           "description": "Project documentation directory used for default context references."
+        },
+        "materialization": {
+          "type": "string",
+          "enum": [
+            "workflow-only",
+            "adopt-existing",
+            "starter-backed"
+          ],
+          "description": "How concrete implementation files are bound to this workflow."
         }
       }
     },
@@ -118,8 +127,7 @@
           },
           "verifyCommands": {
             "type": "array",
-            "minItems": 1,
-            "description": "Commands used as completion evidence for this project.",
+            "description": "Commands used as completion evidence for this project. Empty means no real project verification command has been bound yet.",
             "items": {
               "type": "string",
               "minLength": 1

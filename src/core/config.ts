@@ -46,9 +46,12 @@ function collectConfigReportFromValue(config: AgentFabricConfig): DoctorReport {
   if (!isRecord(config.project)) {
     report.errors.push('config.project must be an object');
   } else {
-    requireOnlyKnownKeys(config.project, 'config.project', ['name', 'description', 'docsDir'], report);
+    requireOnlyKnownKeys(config.project, 'config.project', ['name', 'description', 'docsDir', 'materialization'], report);
     if (typeof config.project.name !== 'string' || config.project.name.length === 0) {
       report.errors.push('config.project.name is required');
+    }
+    if (config.project.materialization !== undefined && !['workflow-only', 'adopt-existing', 'starter-backed'].includes(config.project.materialization)) {
+      report.errors.push('config.project.materialization must be workflow-only, adopt-existing, or starter-backed');
     }
   }
 
@@ -97,12 +100,17 @@ function collectConfigReportFromValue(config: AgentFabricConfig): DoctorReport {
     if (project.actualPath !== undefined && (typeof project.actualPath !== 'string' || project.actualPath.length === 0)) {
       report.errors.push(`${projectPath}.actualPath must be a non-empty string`);
     }
-    for (const field of ['writeScope', 'protectedScope', 'readBefore', 'verifyCommands', 'constraints', 'completionReport'] as const) {
+    for (const field of ['writeScope', 'protectedScope', 'readBefore', 'constraints', 'completionReport'] as const) {
       if (!Array.isArray(project[field]) || project[field].length === 0) {
         report.errors.push(`${projectPath}.${field} must be a non-empty array`);
       } else if (!project[field].every((item) => typeof item === 'string' && item.length > 0)) {
         report.errors.push(`${projectPath}.${field} must contain only non-empty strings`);
       }
+    }
+    if (!Array.isArray(project.verifyCommands)) {
+      report.errors.push(`${projectPath}.verifyCommands must be an array`);
+    } else if (!project.verifyCommands.every((item) => typeof item === 'string' && item.length > 0)) {
+      report.errors.push(`${projectPath}.verifyCommands must contain only non-empty strings`);
     }
   }
 

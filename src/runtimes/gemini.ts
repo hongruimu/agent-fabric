@@ -1,5 +1,5 @@
 import type { GeneratedFile, Registry } from '../types.ts';
-import { bulletList, indentedBullets, sourceList } from './helpers.ts';
+import { bulletList, indentedBullets, indentedVerificationBullets, sourceList } from './helpers.ts';
 
 export function renderGeminiFiles(registry: Registry): GeneratedFile[] {
   return [['GEMINI.md', renderGeminiInstructions(registry)]];
@@ -10,5 +10,5 @@ function renderGeminiInstructions(registry: Registry): string {
 }
 
 function projectSections(registry: Registry): string {
-  return Object.entries(registry.projects).map(([id, project]) => `### ${id}\n\n- Agent: \`${project.agentName}\`\n- Purpose: ${project.purpose}\n- Root: \`${project.root}\`\n${project.actualPath ? `- Actual Path: \`${project.actualPath}\`\n` : ''}- Write Scope:\n${indentedBullets(project.writeScope, true)}- Protected Scope:\n${indentedBullets(project.protectedScope, true)}- Required Reads:\n${indentedBullets(project.readBefore, true)}- Verification Commands:\n${indentedBullets(project.verifyCommands, true)}- Constraints:\n${indentedBullets(project.constraints)}`).join('\n\n');
+  return Object.entries(registry.projects).map(([id, project]) => `### ${id}\n\n- Agent: \`${project.agentName}\`\n- Purpose: ${project.purpose}\n- Root: \`${project.root}\`\n${project.actualPath ? `- Actual Path: \`${project.actualPath}\`\n` : ''}- Write Scope:\n${indentedBullets(project.writeScope, true)}- Protected Scope:\n${indentedBullets(project.protectedScope, true)}- Required Reads:\n${indentedBullets(project.readBefore, true)}- Verification Commands:\n${indentedVerificationBullets(project.verifyCommands)}- Constraints:\n${indentedBullets(project.constraints)}`).join('\n\n');
 }

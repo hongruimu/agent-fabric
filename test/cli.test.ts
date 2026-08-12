@@ -337,17 +337,30 @@ test('doctor validates config files before init', () => {
   assert.match(output, /OK agent-fabric config/);
 });
 
+test('doctor accepts workflow-only projects without configured verification commands', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-config-doctor-workflow-only-'));
+  const configPath = writeConfig(target);
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
+  config.project.materialization = 'workflow-only';
+  config.projects[0].verifyCommands = [];
+  writeFileSync(configPath, JSON.stringify(config, null, 2));
+
+  const output = run(['doctor', '--config', configPath]);
+
+  assert.match(output, /OK agent-fabric config/);
+});
+
 test('doctor rejects invalid config files before init', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-config-doctor-invalid-'));
   const configPath = writeConfig(target);
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
-  config.projects[0].verifyCommands = [];
+  config.projects[0].verifyCommands = [''];
   writeFileSync(configPath, JSON.stringify(config, null, 2));
 
   const result = runFailure(['doctor', '--config', configPath]);
 
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /projects.web.verifyCommands must be a non-empty array/);
+  assert.match(result.stderr, /projects.web.verifyCommands must contain only non-empty strings/);
 });
 
 test('init-config writes a preset config that passes doctor', () => {

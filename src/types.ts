@@ -4,6 +4,7 @@ export interface AgentFabricConfig {
     name: string;
     description?: string;
     docsDir?: string;
+    materialization?: 'workflow-only' | 'adopt-existing' | 'starter-backed';
   };
   workflow?: WorkflowConfig;
   policies?: PoliciesConfig;

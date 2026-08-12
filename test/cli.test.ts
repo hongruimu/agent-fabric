@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -292,6 +292,24 @@ test('init generates portable workflow files', () => {
   assert.match(readFileSync(join(target, 'docs/architecture/api.md'), 'utf8'), /Project ID: `api`/);
   assert.match(readFileSync(join(target, 'tools/agent-workflow-verify.sh'), 'utf8'), /--list/);
   assert.match(readFileSync(join(target, 'tools/agent-workflow-verify.sh'), 'utf8'), /--suite/);
+  assert.match(readFileSync(join(target, 'tools/agent-workflow-verify.sh'), 'utf8'), /AGENT_FABRIC_BIN/);
+});
+
+test('generated verify wrapper honors AGENT_FABRIC_BIN', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-verify-wrapper-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  const fakeFabric = join(target, 'fake-agent-fabric.js');
+  const logPath = join(target, 'verify-wrapper.log');
+  writeFileSync(fakeFabric, `#!/usr/bin/env node\nimport { appendFileSync } from 'node:fs';\nappendFileSync(${JSON.stringify(logPath)}, process.argv.slice(2).join(' ') + '\\n');\n`);
+  chmodSync(fakeFabric, 0o755);
+
+  execFileSync(join(target, 'tools/agent-workflow-verify.sh'), [target], {
+    cwd: target,
+    env: { ...process.env, AGENT_FABRIC_BIN: fakeFabric },
+  });
+
+  assert.match(readFileSync(logPath, 'utf8'), new RegExp(`verify --target ${target}`));
 });
 
 test('schema prints the Agent Fabric config JSON schema', () => {

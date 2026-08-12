@@ -280,11 +280,16 @@ test('init generates portable workflow files', () => {
   assert.ok(existsSync(join(target, 'agent-workflow/policies.json')));
   assert.ok(existsSync(join(target, 'agent-workflow/verification.json')));
   assert.ok(existsSync(join(target, 'openspec/project.md')));
+  assert.ok(existsSync(join(target, 'docs/architecture/web.md')));
+  assert.ok(existsSync(join(target, 'docs/architecture/api.md')));
   assert.ok(existsSync(join(target, '.planning/STATE.md')));
   assert.ok(existsSync(join(target, 'tools/agent-workflow-verify.sh')));
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /demo-web-agent/);
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /Demo controller workspace/);
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /\/workspace\/demo\/apps\/web/);
+  assert.match(readFileSync(join(target, 'docs/architecture/web.md'), 'utf8'), /# Demo Web Architecture/);
+  assert.match(readFileSync(join(target, 'docs/architecture/web.md'), 'utf8'), /Project ID: `web`/);
+  assert.match(readFileSync(join(target, 'docs/architecture/api.md'), 'utf8'), /Project ID: `api`/);
   assert.match(readFileSync(join(target, 'tools/agent-workflow-verify.sh'), 'utf8'), /--list/);
   assert.match(readFileSync(join(target, 'tools/agent-workflow-verify.sh'), 'utf8'), /--suite/);
 });

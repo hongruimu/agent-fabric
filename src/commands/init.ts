@@ -24,6 +24,7 @@ import {
   renderPlanningSummaryTemplate,
   renderPlanningUatTemplate,
   renderPlanningVerificationTemplate,
+  renderRequiredReadPlaceholder,
   renderVerifyScript,
 } from '../templates/index.ts';
 
@@ -55,6 +56,13 @@ export function initProject(args: ParsedArgs): void {
   writeText(target, '.planning/phases/_template/SUMMARY.md', renderPlanningSummaryTemplate());
   writeText(target, '.planning/phases/_template/UAT.md', renderPlanningUatTemplate());
   writeText(target, '.planning/phases/_template/VERIFICATION.md', renderPlanningVerificationTemplate());
+  for (const project of config.projects) {
+    for (const requiredRead of project.readBefore) {
+      if (requiredRead.endsWith('.md')) {
+        writeText(target, requiredRead, renderRequiredReadPlaceholder(project, requiredRead));
+      }
+    }
+  }
   writeText(target, 'tools/agent-workflow-verify.sh', renderVerifyScript());
   chmodSync(join(target, 'tools/agent-workflow-verify.sh'), 0o755);
 }

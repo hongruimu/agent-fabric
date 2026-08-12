@@ -24,6 +24,7 @@ import {
   renderPlanningSummaryTemplate,
   renderPlanningUatTemplate,
   renderPlanningVerificationTemplate,
+  renderProjectRootReadme,
   renderRequiredReadPlaceholder,
   renderVerifyScript,
 } from '../templates/index.ts';
@@ -57,6 +58,7 @@ export function initProject(args: ParsedArgs): void {
   writeText(target, '.planning/phases/_template/UAT.md', renderPlanningUatTemplate());
   writeText(target, '.planning/phases/_template/VERIFICATION.md', renderPlanningVerificationTemplate());
   for (const project of config.projects) {
+    writeText(target, `${project.root}/README.md`, renderProjectRootReadme(project));
     for (const requiredRead of project.readBefore) {
       if (requiredRead.endsWith('.md')) {
         writeText(target, requiredRead, renderRequiredReadPlaceholder(project, requiredRead));

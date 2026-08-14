@@ -1,5 +1,7 @@
 # Agent Fabric
 
+> Documentation: https://hongruimu.github.io/packages/agent-fabric
+
 Portable agent workflow toolkit for OpenSpec, GSD-style planning, Superpowers quality gates, and multi-runtime agent instructions.
 
 Agent Fabric turns a small project configuration into a reusable agent workflow baseline:
@@ -9,6 +11,12 @@ Agent Fabric turns a small project configuration into a reusable agent workflow 
 - Phase wrapper metadata for OpenSpec + GSD-style planning.
 - Runtime instructions for Claude, Codex, and Gemini.
 - Local verification suites and generated runtime drift checks.
+
+## Links
+
+- Documentation: https://hongruimu.github.io/packages/agent-fabric
+- Website: https://hongruimu.github.io/
+- npm: https://www.npmjs.com/package/@hongruimu/agent-fabric
 
 ## Status
 

@@ -34,7 +34,7 @@
   "bugs": {
     "url": "https://github.com/hongruimu/agent-fabric/issues"
   },
-  "homepage": "https://github.com/hongruimu/agent-fabric#readme",
+  "homepage": "https://hongruimu.github.io/packages/agent-fabric",
   "files": [
     "bin",
     "src",

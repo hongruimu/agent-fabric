@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-08-14
+
+### Added
+
+- Add project materialization metadata to Fabric configs so downstream tools can distinguish workflow-only, adopt-existing, and starter-backed workspaces.
+- Add generated project root README scaffolds to make project boundaries easier to review after initialization.
+- Add required-read documentation scaffolds for configured project architecture and context documents.
+
+### Fixed
+
+- Honor `AGENT_FABRIC_BIN` in generated verification wrappers so local and package-based workflows can resolve the intended CLI.
+
 ## [0.1.0] - 2026-08-11
 
 ### Added

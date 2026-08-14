@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Document package boundaries between Fabric, Adapters, and Blueprints for the governed requirement-to-feature loop.
+
 ## [0.2.0] - 2026-08-14
 
 ### Added

@@ -252,6 +252,14 @@ Agent Fabric abstracts four project-local layers:
 
 See `docs/fabric-model.md` for the full model and portability rules.
 
+## Package Boundaries
+
+- `@hongruimu/agent-fabric` owns the portable file protocol, validation, and runtime generation.
+- `@hongruimu/agent-fabric-adapters` owns tool adapter planning and requirements governance gateways.
+- `@hongruimu/agent-fabric-blueprints` owns reusable project shapes and feature orchestration.
+
+For the governed requirement-to-feature loop, start with `@hongruimu/agent-fabric-adapters` `docs/requirements-governance-overview.md`, then use `@hongruimu/agent-fabric-blueprints` `docs/governed-feature-loop.md` for feature package generation.
+
 ## Development
 
 ```bash

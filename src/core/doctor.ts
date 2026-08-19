@@ -5,6 +5,7 @@ import type { DoctorReport } from '../types.ts';
 export function collectDoctorReport(target: string): DoctorReport {
   const report: DoctorReport = { errors: [], ok: [] };
   checkRegistrySource(target, report);
+  checkCapabilitiesSource(target, report);
   checkPolicySource(target, report);
   checkPhaseWrapperSource(target, report);
   checkVerificationSource(target, report);
@@ -60,6 +61,41 @@ function checkRegistrySource(target: string, report: DoctorReport): void {
 
     if (typeof value.runtimeAgentFile === 'string') {
       checkRuntimeAgentFrontmatter(target, projectPath, value.runtimeAgentFile, value.agentName, report);
+    }
+  }
+
+  if (report.errors.length === before) report.ok.push(path);
+}
+
+function checkCapabilitiesSource(target: string, report: DoctorReport): void {
+  const path = 'agent-workflow/capabilities.json';
+  const before = report.errors.length;
+  const doc = readJsonForDoctor(target, path, report);
+  if (!isRecord(doc)) return;
+
+  if (doc.version !== undefined && (typeof doc.version !== 'number' || !Number.isInteger(doc.version) || doc.version < 1)) {
+    report.errors.push('capabilities.version must be a positive integer');
+  }
+  const capabilities = doc.capabilities;
+  if (!Array.isArray(capabilities) || capabilities.length === 0) {
+    report.errors.push('capabilities.capabilities must be a non-empty array');
+    return;
+  }
+
+  for (const [index, capability] of capabilities.entries()) {
+    const capabilityPath = `capabilities.capabilities.${index}`;
+    if (!isRecord(capability)) {
+      report.errors.push(`${capabilityPath} must be an object`);
+      continue;
+    }
+    for (const field of ['id', 'purpose', 'provider'] as const) {
+      requireNonEmptyString(capability, capabilityPath, field, report);
+    }
+    for (const field of ['runtimes', 'skillPaths', 'requiredFor', 'notes'] as const) {
+      if (capability[field] !== undefined) requireNonEmptyStringArray(capability, capabilityPath, field, report);
+    }
+    for (const field of ['installCommand', 'updateCommand'] as const) {
+      if (capability[field] !== undefined) requireNonEmptyString(capability, capabilityPath, field, report);
     }
   }
 

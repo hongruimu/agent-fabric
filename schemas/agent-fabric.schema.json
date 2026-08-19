@@ -201,6 +201,91 @@
         }
       }
     },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capabilities"
+      ],
+      "description": "Optional local workflow capability contracts rendered to agent-workflow/capabilities.json. External tools such as OpenSpec own the skill content; Agent Fabric records provisioning and routing metadata.",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "purpose",
+              "provider"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 1
+              },
+              "provider": {
+                "type": "string",
+                "minLength": 1
+              },
+              "runtimes": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Agent runtimes that should use this capability.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "installCommand": {
+                "type": "string",
+                "minLength": 1
+              },
+              "updateCommand": {
+                "type": "string",
+                "minLength": 1
+              },
+              "skillPaths": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Project-local skill paths or globs produced by the external provider.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "requiredFor": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Workflows that require this capability.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "notes": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Operational notes for provisioning or maintaining the capability.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "policies": {
       "type": "object",
       "additionalProperties": false,

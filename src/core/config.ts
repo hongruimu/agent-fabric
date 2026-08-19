@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fail } from './errors.ts';
-import type { AgentFabricConfig, DoctorReport, PhaseWrappersConfig, PoliciesConfig, Registry, VerificationSuiteConfig, WorkflowConfig } from '../types.ts';
+import type { AgentFabricConfig, DoctorReport, PhaseWrappersConfig, PoliciesConfig, Registry, VerificationSuiteConfig, WorkflowCapabilitiesConfig, WorkflowConfig } from '../types.ts';
 
 export function readConfig(path: string): AgentFabricConfig {
   const config = JSON.parse(readFileSync(path, 'utf8')) as AgentFabricConfig;
@@ -41,7 +41,7 @@ function collectConfigReportFromValue(config: AgentFabricConfig): DoctorReport {
     return report;
   }
 
-  requireOnlyKnownKeys(config, 'config', ['$schema', 'project', 'workflow', 'policies', 'phaseWrappers', 'projects', 'verification'], report);
+  requireOnlyKnownKeys(config, 'config', ['$schema', 'project', 'workflow', 'capabilities', 'policies', 'phaseWrappers', 'projects', 'verification'], report);
 
   if (!isRecord(config.project)) {
     report.errors.push('config.project must be an object');
@@ -62,6 +62,10 @@ function collectConfigReportFromValue(config: AgentFabricConfig): DoctorReport {
 
   if (config.workflow !== undefined) {
     collectWorkflowReport(config.workflow, 'config.workflow', report);
+  }
+
+  if (config.capabilities !== undefined) {
+    collectWorkflowCapabilitiesReport(config.capabilities, 'config.capabilities', report);
   }
 
   if (config.policies !== undefined) {
@@ -146,6 +150,44 @@ function collectPoliciesReport(value: unknown, path: string, report: DoctorRepor
   }
   if (policies.runtimeAdaptation !== undefined) {
     collectRuntimeAdaptationReport(policies.runtimeAdaptation, `${path}.runtimeAdaptation`, report);
+  }
+}
+
+function collectWorkflowCapabilitiesReport(value: unknown, path: string, report: DoctorReport): void {
+  if (!isRecord(value)) {
+    report.errors.push(`${path} must be an object`);
+    return;
+  }
+
+  requireOnlyKnownKeys(value, path, ['version', 'capabilities'], report);
+  if (value.version !== undefined && (typeof value.version !== 'number' || !Number.isInteger(value.version) || value.version < 1)) {
+    report.errors.push(`${path}.version must be a positive integer`);
+  }
+  if (!Array.isArray(value.capabilities) || value.capabilities.length === 0) {
+    report.errors.push(`${path}.capabilities must be a non-empty array`);
+    return;
+  }
+
+  for (const [index, rawCapability] of value.capabilities.entries()) {
+    const capabilityPath = `${path}.capabilities.${index}`;
+    if (!isRecord(rawCapability)) {
+      report.errors.push(`${capabilityPath} must be an object`);
+      continue;
+    }
+    requireOnlyKnownKeys(rawCapability, capabilityPath, ['id', 'purpose', 'provider', 'runtimes', 'installCommand', 'updateCommand', 'skillPaths', 'requiredFor', 'notes'], report);
+    for (const field of ['id', 'purpose', 'provider'] as const) {
+      if (typeof rawCapability[field] !== 'string' || rawCapability[field].length === 0) {
+        report.errors.push(`${capabilityPath}.${field} must be a non-empty string`);
+      }
+    }
+    for (const field of ['runtimes', 'skillPaths', 'requiredFor', 'notes'] as const) {
+      if (rawCapability[field] !== undefined) requireOptionalStringArray(rawCapability[field], `${capabilityPath}.${field}`, report);
+    }
+    for (const field of ['installCommand', 'updateCommand'] as const) {
+      if (rawCapability[field] !== undefined && (typeof rawCapability[field] !== 'string' || rawCapability[field].length === 0)) {
+        report.errors.push(`${capabilityPath}.${field} must be a non-empty string`);
+      }
+    }
   }
 }
 
@@ -382,6 +424,32 @@ export function buildVerificationSuite(config: AgentFabricConfig): VerificationS
   return config.verification ?? { commands: [] };
 }
 
+export function buildWorkflowCapabilities(config: AgentFabricConfig): WorkflowCapabilitiesConfig {
+  return config.capabilities ?? defaultWorkflowCapabilities();
+}
+
+export function defaultWorkflowCapabilities(): WorkflowCapabilitiesConfig {
+  return {
+    version: 1,
+    capabilities: [
+      {
+        id: 'openspec-codex-skills',
+        purpose: 'Use official OpenSpec Codex skills for durable facts, changes, specs, and archive workflows instead of reimplementing OpenSpec flows in AGENTS.md.',
+        provider: 'official-openspec-cli',
+        runtimes: ['codex'],
+        installCommand: 'openspec init . --tools codex',
+        updateCommand: 'openspec update',
+        skillPaths: ['.agents/skills/openspec-*/SKILL.md'],
+        requiredFor: ['OpenSpec change proposal, spec, task, and archive work'],
+        notes: [
+          'Run the install command from the workspace root after agent-fabric init or blueprint create.',
+          'Keep the skill content maintained by the official OpenSpec CLI; Agent Fabric records and verifies the capability contract only.',
+        ],
+      },
+    ],
+  };
+}
+
 function requireOnlyKnownKeys(value: Record<string, unknown>, path: string, allowedKeys: string[], report: DoctorReport): void {
   for (const key of Object.keys(value)) {
     if (!allowedKeys.includes(key)) {
@@ -427,6 +495,7 @@ function buildWorkflow(config: AgentFabricConfig): Registry['workflow'] {
     scope: config.workflow?.scope ?? `${config.project.name} workspace and linked implementation projects`,
     sourceOfTruth: config.workflow?.sourceOfTruth ?? [
       { label: 'Agent Registry', path: 'agent-workflow/agents.json' },
+      { label: 'Workflow Capabilities', path: 'agent-workflow/capabilities.json' },
       { label: 'Quality Gates', path: 'agent-workflow/policies.json' },
       { label: 'Phase Wrappers', path: 'agent-workflow/phase-wrappers.json' },
       { label: 'Verification Suite', path: 'agent-workflow/verification.json' },

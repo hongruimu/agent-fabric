@@ -7,6 +7,7 @@ export interface AgentFabricConfig {
     materialization?: 'workflow-only' | 'adopt-existing' | 'starter-backed';
   };
   workflow?: WorkflowConfig;
+  capabilities?: WorkflowCapabilitiesConfig;
   policies?: PoliciesConfig;
   phaseWrappers?: PhaseWrappersConfig;
   projects: ProjectConfig[];
@@ -23,6 +24,23 @@ export interface WorkflowSource {
   label: string;
   path?: string;
   description?: string;
+}
+
+export interface WorkflowCapabilitiesConfig {
+  version?: number;
+  capabilities: WorkflowCapabilityConfig[];
+}
+
+export interface WorkflowCapabilityConfig {
+  id: string;
+  purpose: string;
+  provider: string;
+  runtimes?: Runtime[];
+  installCommand?: string;
+  updateCommand?: string;
+  skillPaths?: string[];
+  requiredFor?: string[];
+  notes?: string[];
 }
 
 export interface PoliciesConfig {
@@ -133,6 +151,7 @@ export type InspectImporter = 'auto' | 'fabric-json' | 'legacy-yaml' | 'codex-ag
 
 export type ParsedArgs = {
   command?: string;
+  subcommand?: string;
   config?: string;
   output?: string;
   preset?: string;

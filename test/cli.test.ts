@@ -277,6 +277,7 @@ test('init generates portable workflow files', () => {
 
   assert.match(output, /WROTE agent-workflow\/agents.json/);
   assert.ok(existsSync(join(target, 'agent-workflow/agents.json')));
+  assert.ok(existsSync(join(target, 'agent-workflow/capabilities.json')));
   assert.ok(existsSync(join(target, 'agent-workflow/policies.json')));
   assert.ok(existsSync(join(target, 'agent-workflow/verification.json')));
   assert.ok(existsSync(join(target, 'openspec/project.md')));
@@ -287,6 +288,8 @@ test('init generates portable workflow files', () => {
   assert.ok(existsSync(join(target, '.planning/STATE.md')));
   assert.ok(existsSync(join(target, 'tools/agent-workflow-verify.sh')));
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /demo-web-agent/);
+  assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /openspec-codex-skills/);
+  assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /openspec init \. --tools codex/);
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /Demo controller workspace/);
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /\/workspace\/demo\/apps\/web/);
   assert.match(readFileSync(join(target, 'docs/architecture/web.md'), 'utf8'), /# Demo Web Architecture/);
@@ -404,6 +407,7 @@ test('inspect can print a config draft from initialized workflow sources', () =>
   assert.equal(config.workflow.scope, 'Demo controller workspace with linked implementation projects');
   assert.deepEqual(config.projects.map((project) => project.id), ['web', 'api']);
   assert.equal(config.projects[0].actualPath, '/workspace/demo/apps/web');
+  assert.equal(config.capabilities.capabilities[0].id, 'openspec-codex-skills');
   assert.match(config.policies.principles[0], /Specs store facts/);
   assert.equal(config.phaseWrappers.wrappers[0].id, 'phase0');
   assert.equal(config.verification.commands.length, 0);
@@ -739,11 +743,14 @@ test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
     assert.ok(existsSync(join(target, expectedFile)), `${expectedFile} should exist`);
   }
 
+  const capabilities = readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8');
   const policies = readFileSync(join(target, 'agent-workflow/policies.json'), 'utf8');
   const wrappers = readFileSync(join(target, 'agent-workflow/phase-wrappers.json'), 'utf8');
   const proposal = readFileSync(join(target, 'openspec/changes/_template/proposal.md'), 'utf8');
   const plan = readFileSync(join(target, '.planning/phases/_template/PLAN.md'), 'utf8');
 
+  assert.match(capabilities, /official-openspec-cli/);
+  assert.match(capabilities, /\.agents\/skills\/openspec-\*\/SKILL\.md/);
   assert.match(policies, /superpowers/);
   assert.match(wrappers, /openspec.proposal/);
   assert.match(proposal, /Problem/);
@@ -785,6 +792,8 @@ test('generate creates Claude, Codex, and Gemini runtime files', () => {
   assert.match(readFileSync(join(target, '.claude/agents/demo-web-agent.md'), 'utf8'), /Actual implementation path/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /demo-api-agent/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Demo controller workspace/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Local Workflow Capabilities/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /official OpenSpec CLI commands/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Actual Path: `\/workspace\/demo\/apps\/web`/);
   assert.match(readFileSync(join(target, 'GEMINI.md'), 'utf8'), /agent-workflow\/policies.json/);
   assert.match(readFileSync(join(target, 'GEMINI.md'), 'utf8'), /Ask the controller to split cross-project work/);
@@ -877,10 +886,50 @@ test('doctor validates workflow sources after init', () => {
   const output = run(['doctor', '--target', target]);
 
   assert.match(output, /OK agent-workflow\/agents.json/);
+  assert.match(output, /OK agent-workflow\/capabilities.json/);
   assert.match(output, /OK agent-workflow\/policies.json/);
   assert.match(output, /OK agent-workflow\/phase-wrappers.json/);
   assert.match(output, /OK agent-workflow\/verification.json/);
   assert.match(output, /OK agent-workflow templates/);
+});
+
+test('doctor rejects invalid capabilities source shape', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-doctor-invalid-capabilities-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeFileSync(join(target, 'agent-workflow/capabilities.json'), JSON.stringify({ capabilities: [{ id: '' }] }, null, 2));
+
+  const result = runFailure(['doctor', '--target', target]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /capabilities\.capabilities\.0\.id must be a non-empty string/);
+});
+
+test('capabilities provision lists and runs configured provider commands', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-capabilities-provision-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  const installCommand = `${process.execPath} -e "require('node:fs').mkdirSync('.agents/skills/openspec-demo',{recursive:true});require('node:fs').writeFileSync('.agents/skills/openspec-demo/SKILL.md','ok')"`;
+  writeFileSync(join(target, 'agent-workflow/capabilities.json'), JSON.stringify({
+    version: 1,
+    capabilities: [
+      {
+        id: 'fake-openspec-skills',
+        purpose: 'Test capability provisioning.',
+        provider: 'fake-provider',
+        runtimes: ['codex'],
+        installCommand,
+        skillPaths: ['.agents/skills/openspec-*/SKILL.md'],
+      },
+    ],
+  }, null, 2));
+
+  const listOutput = run(['capabilities', 'provision', '--target', target, '--runtime', 'codex', '--list']);
+  const runOutput = run(['capabilities', 'provision', '--target', target, '--runtime', 'codex']);
+
+  assert.match(listOutput, /fake-openspec-skills:/);
+  assert.match(runOutput, /OK \.agents\/skills\/openspec-\*\/SKILL\.md/);
+  assert.ok(existsSync(join(target, '.agents/skills/openspec-demo/SKILL.md')));
 });
 
 test('doctor rejects invalid verification source shape', () => {

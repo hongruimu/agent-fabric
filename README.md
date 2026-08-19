@@ -91,6 +91,7 @@ Available presets:
 Generates portable workflow files:
 
 - `agent-workflow/agents.json`
+- `agent-workflow/capabilities.json`
 - `agent-workflow/policies.json`
 - `agent-workflow/phase-wrappers.json`
 - `agent-workflow/verification.json`
@@ -112,6 +113,14 @@ Generates portable workflow files:
 - `.planning/phases/_template/UAT.md`
 - `.planning/phases/_template/VERIFICATION.md`
 - `tools/agent-workflow-verify.sh`
+
+`capabilities.json` records project-local workflow capabilities without vendoring third-party skill content. The default Codex capability points to official OpenSpec CLI provisioning:
+
+```bash
+agent-fabric capabilities provision --target . --runtime codex
+```
+
+Agent Fabric uses this file to route generated runtime instructions to local OpenSpec skills such as `.agents/skills/openspec-*/SKILL.md`; OpenSpec remains responsible for generating and maintaining those skills.
 
 ### `inspect`
 
@@ -205,6 +214,17 @@ agent-fabric verify --suite --target .
 
 `verify --suite` runs commands from `agent-workflow/verification.json` in order and stops on the first failing command.
 
+### `capabilities provision`
+
+Runs the official provisioning commands recorded in `agent-workflow/capabilities.json` and verifies expected local skill paths:
+
+```bash
+agent-fabric capabilities provision --target . --runtime codex
+agent-fabric capabilities provision --target . --runtime codex --list
+```
+
+The default Codex capability runs the OpenSpec CLI commands that install and refresh `.agents/skills/openspec-*`. Use `--list` to inspect commands without executing external tools.
+
 ### `doctor`
 
 Validates Agent Fabric source files before runtime generation:
@@ -235,6 +255,7 @@ The config is intentionally generic. Project-specific rules live in config, not 
 - `projects[].root`: logical project root used for boundaries and generated docs.
 - `projects[].actualPath`: optional concrete filesystem path for linked projects outside the controller workspace.
 - `verification.commands`: optional command suite persisted to `agent-workflow/verification.json` and runnable with `verify --suite`.
+- `capabilities.capabilities`: optional capability contracts persisted to `agent-workflow/capabilities.json`; use this to route runtimes to official local skills or external workflow tools without copying their implementation into `AGENTS.md`.
 
 ## Example Config
 

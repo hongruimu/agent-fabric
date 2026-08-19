@@ -1,8 +1,9 @@
-import type { AgentFabricConfig, PhaseWrappersConfig, PoliciesConfig, Registry, VerificationSuiteConfig } from '../types.ts';
+import type { AgentFabricConfig, PhaseWrappersConfig, PoliciesConfig, Registry, VerificationSuiteConfig, WorkflowCapabilitiesConfig } from '../types.ts';
 import { asRecord, currentCliCommand, mapRecord, optionalString, readOptionalJson, readOptionalYaml, readRequiredJson, readRequiredYaml, removeEmpty, stringArray, stringValue } from './utils.ts';
 
 export function buildConfigDraftFromJson(target: string): AgentFabricConfig {
   const registry = readRequiredJson<Registry>(target, 'agent-workflow/agents.json');
+  const capabilities = readOptionalJson<WorkflowCapabilitiesConfig>(target, 'agent-workflow/capabilities.json');
   const policies = readOptionalJson<PoliciesConfig>(target, 'agent-workflow/policies.json');
   const phaseWrappers = readOptionalJson<PhaseWrappersConfig>(target, 'agent-workflow/phase-wrappers.json');
   const verification = readOptionalJson<VerificationSuiteConfig>(target, 'agent-workflow/verification.json');
@@ -18,6 +19,7 @@ export function buildConfigDraftFromJson(target: string): AgentFabricConfig {
       docsDir: inferDocsDir(registry.defaults.contextFile),
     },
     workflow: registry.workflow,
+    ...(capabilities ? { capabilities } : {}),
     ...(policies ? { policies } : {}),
     ...(phaseWrappers ? { phaseWrappers } : {}),
     projects: Object.values(registry.projects).map((project) => ({

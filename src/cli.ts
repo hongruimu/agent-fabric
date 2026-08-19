@@ -1,4 +1,5 @@
 #!/usr/bin/env -S node --experimental-strip-types
+import { capabilitiesCommand } from './commands/capabilities.ts';
 import { doctorProject } from './commands/doctor.ts';
 import { generateRuntime } from './commands/generate.ts';
 import { initConfig } from './commands/init-config.ts';
@@ -41,6 +42,9 @@ function main(): void {
     case 'verify':
       verifyRuntime(args);
       return;
+    case 'capabilities':
+      capabilitiesCommand(args);
+      return;
     default:
       fail(`Unknown command: ${args.command}`);
   }
@@ -54,6 +58,9 @@ function parseArgs(argv: string[]): ParsedArgs {
   }
 
   parsed.command = rest.shift();
+  if (parsed.command === 'capabilities' && rest[0] && !rest[0].startsWith('--')) {
+    parsed.subcommand = rest.shift();
+  }
 
   while (rest.length > 0) {
     const flag = rest.shift();
@@ -124,7 +131,7 @@ function requireValue(flag: string, value: string | undefined): string {
 }
 
 function printHelp(): void {
-  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init-config --preset web-api|monorepo|multi-project [--output <file>|--stdout]\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric inspect --target <dir> [--from auto|fabric-json|legacy-yaml|codex-agents|claude-agents|gemini-agents] [--output <file>|--stdout] [--report]\n  agent-fabric schema\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--check] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric doctor --config <file>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all] [--suite]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n`);
+  console.log(`Agent Fabric\n\nUsage:\n  agent-fabric init-config --preset web-api|monorepo|multi-project [--output <file>|--stdout]\n  agent-fabric init --config <file> --target <dir>\n  agent-fabric inspect --target <dir> [--from auto|fabric-json|legacy-yaml|codex-agents|claude-agents|gemini-agents] [--output <file>|--stdout] [--report]\n  agent-fabric schema\n  agent-fabric generate --target <dir> --runtime claude|codex|gemini|all [--stdout] [--check] [--agent <project|agent>]\n  agent-fabric doctor --target <dir>\n  agent-fabric doctor --config <file>\n  agent-fabric verify --target <dir> [--runtime claude|codex|gemini|all] [--suite]\n  agent-fabric verify --list [--target <dir>] [--runtime claude|codex|gemini|all]\n  agent-fabric capabilities provision --target <dir> [--runtime claude|codex|gemini|all] [--list]\n`);
 }
 
 main();

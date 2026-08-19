@@ -108,6 +108,35 @@ export const agentFabricConfigSchema = {
         runtimeRules: stringArray('Runtime-level operating rules shared by all generated agent instructions.'),
       },
     },
+    capabilities: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['capabilities'],
+      description: 'Optional local workflow capability contracts rendered to agent-workflow/capabilities.json. External tools such as OpenSpec own the skill content; Agent Fabric records provisioning and routing metadata.',
+      properties: {
+        version: { type: 'integer', minimum: 1 },
+        capabilities: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['id', 'purpose', 'provider'],
+            properties: {
+              id: { type: 'string', minLength: 1 },
+              purpose: { type: 'string', minLength: 1 },
+              provider: { type: 'string', minLength: 1 },
+              runtimes: stringArray('Agent runtimes that should use this capability.'),
+              installCommand: { type: 'string', minLength: 1 },
+              updateCommand: { type: 'string', minLength: 1 },
+              skillPaths: stringArray('Project-local skill paths or globs produced by the external provider.'),
+              requiredFor: stringArray('Workflows that require this capability.'),
+              notes: stringArray('Operational notes for provisioning or maintaining the capability.'),
+            },
+          },
+        },
+      },
+    },
     policies: {
       type: 'object',
       additionalProperties: false,

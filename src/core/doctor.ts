@@ -70,6 +70,10 @@ function checkRegistrySource(target: string, report: DoctorReport): void {
 function checkCapabilitiesSource(target: string, report: DoctorReport): void {
   const path = 'agent-workflow/capabilities.json';
   const before = report.errors.length;
+  if (!existsSync(join(target, path))) {
+    report.ok.push(`${path} not present; legacy artifact set`);
+    return;
+  }
   const doc = readJsonForDoctor(target, path, report);
   if (!isRecord(doc)) return;
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -289,7 +289,7 @@ test('init generates portable workflow files', () => {
   assert.ok(existsSync(join(target, 'tools/agent-workflow-verify.sh')));
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /demo-web-agent/);
   assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /openspec-codex-skills/);
-  assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /@fission-ai\/openspec@1\.10\.0 init \. --tools codex/);
+  assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /npx --yes @fission-ai\/openspec@1\.10\.0 init \. --tools codex/);
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /Demo controller workspace/);
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /\/workspace\/demo\/apps\/web/);
   assert.match(readFileSync(join(target, 'docs/architecture/web.md'), 'utf8'), /# Demo Web Architecture/);
@@ -752,8 +752,8 @@ test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   assert.match(capabilities, /official-openspec-cli/);
   assert.match(capabilities, /official-gsd-core-cli/);
   assert.match(capabilities, /official-superpowers-repo/);
-  assert.match(capabilities, /@fission-ai\/openspec@1\.10\.0/);
-  assert.match(capabilities, /@opengsd\/gsd-core@1\.11\.0/);
+  assert.match(capabilities, /npx --yes @fission-ai\/openspec@1\.10\.0/);
+  assert.match(capabilities, /npx --yes @opengsd\/gsd-core@1\.11\.0/);
   assert.match(capabilities, /b36e0829c6d0140e93cfef2ca599b1b07d4a7797/);
   assert.doesNotMatch(capabilities, /@latest/);
   assert.match(capabilities, /\.agents\/skills\/openspec-\*\/SKILL\.md/);
@@ -901,6 +901,17 @@ test('doctor validates workflow sources after init', () => {
   assert.match(output, /OK agent-workflow\/phase-wrappers.json/);
   assert.match(output, /OK agent-workflow\/verification.json/);
   assert.match(output, /OK agent-workflow templates/);
+});
+
+test('doctor accepts legacy workflow sources without capabilities', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-doctor-legacy-capabilities-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  rmSync(join(target, 'agent-workflow/capabilities.json'));
+
+  const output = run(['doctor', '--target', target]);
+
+  assert.match(output, /OK agent-workflow\/capabilities\.json not present; legacy artifact set/);
 });
 
 test('doctor rejects invalid capabilities source shape', () => {

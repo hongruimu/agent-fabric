@@ -449,8 +449,8 @@ export function defaultWorkflowCapabilities(): WorkflowCapabilitiesConfig {
         provider: 'official-openspec-cli',
         version: OPENSPEC_CODEX_VERSION,
         runtimes: ['codex'],
-        installCommand: `npx @fission-ai/openspec@${OPENSPEC_CODEX_VERSION} init . --tools codex`,
-        updateCommand: `npx @fission-ai/openspec@${OPENSPEC_CODEX_VERSION} update`,
+        installCommand: `npx --yes @fission-ai/openspec@${OPENSPEC_CODEX_VERSION} init . --tools codex`,
+        updateCommand: `npx --yes @fission-ai/openspec@${OPENSPEC_CODEX_VERSION} update`,
         skillPaths: ['.agents/skills/openspec-*/SKILL.md'],
         requiredFor: ['OpenSpec change proposal, spec, task, and archive work'],
         notes: [
@@ -464,7 +464,7 @@ export function defaultWorkflowCapabilities(): WorkflowCapabilitiesConfig {
         provider: 'official-gsd-core-cli',
         version: GSD_CORE_CODEX_VERSION,
         runtimes: ['codex'],
-        installCommand: `npx @opengsd/gsd-core@${GSD_CORE_CODEX_VERSION} --codex --local --profile=core`,
+        installCommand: `npx --yes @opengsd/gsd-core@${GSD_CORE_CODEX_VERSION} --codex --local --profile=core`,
         skillPaths: ['.codex/skills/gsd-*/SKILL.md', '.codex/gsd-core/VERSION'],
         requiredFor: ['GSD phase planning, execution loops, state capture, and verification handoff work'],
         notes: [

@@ -20,12 +20,13 @@ Agent Fabric turns a small project configuration into a reusable agent workflow 
 
 ## Status
 
-Early preview. The first CLI is dependency-free and runs on Node.js 22+ with experimental type stripping.
+Early preview. The CLI is dependency-free and runs on Node.js 24+ with experimental type stripping.
 
 ## Requirements
 
-- Node.js `>=22.6.0`
+- Node.js `>=24.0.0`
 - No runtime npm dependencies for the current preview CLI
+- Node.js 24 is the project baseline because local workflow capability provisioning may execute provider CLIs such as `@opengsd/gsd-core` that require Node.js `>=24.0.0`.
 
 The published CLI uses a small JavaScript wrapper that runs the TypeScript source from a temporary runtime directory with Node.js type stripping, so `agent-fabric` and `agentfabric` work as package binaries after npm installation.
 

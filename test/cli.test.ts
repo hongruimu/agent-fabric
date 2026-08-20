@@ -287,6 +287,7 @@ test('init generates portable workflow files', () => {
   assert.ok(existsSync(join(target, 'apps/api/README.md')));
   assert.ok(existsSync(join(target, '.planning/STATE.md')));
   assert.ok(existsSync(join(target, 'tools/agent-workflow-verify.sh')));
+  assert.equal(readFileSync(join(target, '.nvmrc'), 'utf8'), '24\n');
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /demo-web-agent/);
   assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /openspec-codex-skills/);
   assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /npx --yes @fission-ai\/openspec@1\.10\.0 init \. --tools codex/);

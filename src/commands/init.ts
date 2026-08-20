@@ -40,6 +40,7 @@ export function initProject(args: ParsedArgs): void {
   writeJson(target, 'agent-workflow/policies.json', buildPolicies(config));
   writeJson(target, 'agent-workflow/phase-wrappers.json', buildPhaseWrappers(config));
   writeJson(target, 'agent-workflow/verification.json', buildVerificationSuite(config));
+  writeText(target, '.nvmrc', '24\n');
   writeText(target, 'agent-workflow/README.md', renderAgentWorkflowReadme(config));
   writeText(target, 'agent-workflow/templates/implementation-log.md', renderImplementationLogTemplate());
   writeText(target, 'agent-workflow/templates/phase-handoff.md', renderPhaseHandoffTemplate());

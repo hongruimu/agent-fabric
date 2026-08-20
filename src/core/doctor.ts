@@ -91,6 +91,9 @@ function checkCapabilitiesSource(target: string, report: DoctorReport): void {
     for (const field of ['id', 'purpose', 'provider'] as const) {
       requireNonEmptyString(capability, capabilityPath, field, report);
     }
+    for (const field of ['version', 'sourceRef', 'sourceUrl'] as const) {
+      if (capability[field] !== undefined) requireNonEmptyString(capability, capabilityPath, field, report);
+    }
     for (const field of ['runtimes', 'skillPaths', 'requiredFor', 'notes'] as const) {
       if (capability[field] !== undefined) requireNonEmptyStringArray(capability, capabilityPath, field, report);
     }

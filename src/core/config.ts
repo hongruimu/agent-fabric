@@ -174,9 +174,14 @@ function collectWorkflowCapabilitiesReport(value: unknown, path: string, report:
       report.errors.push(`${capabilityPath} must be an object`);
       continue;
     }
-    requireOnlyKnownKeys(rawCapability, capabilityPath, ['id', 'purpose', 'provider', 'runtimes', 'installCommand', 'updateCommand', 'skillPaths', 'requiredFor', 'notes'], report);
+    requireOnlyKnownKeys(rawCapability, capabilityPath, ['id', 'purpose', 'provider', 'version', 'sourceRef', 'sourceUrl', 'runtimes', 'installCommand', 'updateCommand', 'skillPaths', 'requiredFor', 'notes'], report);
     for (const field of ['id', 'purpose', 'provider'] as const) {
       if (typeof rawCapability[field] !== 'string' || rawCapability[field].length === 0) {
+        report.errors.push(`${capabilityPath}.${field} must be a non-empty string`);
+      }
+    }
+    for (const field of ['version', 'sourceRef', 'sourceUrl'] as const) {
+      if (rawCapability[field] !== undefined && (typeof rawCapability[field] !== 'string' || rawCapability[field].length === 0)) {
         report.errors.push(`${capabilityPath}.${field} must be a non-empty string`);
       }
     }
@@ -428,6 +433,12 @@ export function buildWorkflowCapabilities(config: AgentFabricConfig): WorkflowCa
   return config.capabilities ?? defaultWorkflowCapabilities();
 }
 
+const OPENSPEC_CODEX_VERSION = '1.10.0';
+const GSD_CORE_CODEX_VERSION = '1.11.0';
+const SUPERPOWERS_CODEX_REF = 'b36e0829c6d0140e93cfef2ca599b1b07d4a7797';
+const SUPERPOWERS_CODEX_SOURCE_URL = 'https://github.com/obra/superpowers.git';
+const SUPERPOWERS_CODEX_SYNC_COMMAND = `mkdir -p .codex/vendor .codex/skills && if [ ! -d .codex/vendor/superpowers/.git ]; then git clone ${SUPERPOWERS_CODEX_SOURCE_URL} .codex/vendor/superpowers; fi && git -C .codex/vendor/superpowers fetch --tags origin && git -C .codex/vendor/superpowers checkout --force ${SUPERPOWERS_CODEX_REF} && find .codex/skills -maxdepth 1 -type l -name "superpowers-*" -delete && for skill in .codex/vendor/superpowers/skills/*; do name=$(basename "$skill"); ln -sfn "../vendor/superpowers/skills/$name" ".codex/skills/superpowers-$name"; done`;
+
 export function defaultWorkflowCapabilities(): WorkflowCapabilitiesConfig {
   return {
     version: 1,
@@ -436,14 +447,44 @@ export function defaultWorkflowCapabilities(): WorkflowCapabilitiesConfig {
         id: 'openspec-codex-skills',
         purpose: 'Use official OpenSpec Codex skills for durable facts, changes, specs, and archive workflows instead of reimplementing OpenSpec flows in AGENTS.md.',
         provider: 'official-openspec-cli',
+        version: OPENSPEC_CODEX_VERSION,
         runtimes: ['codex'],
-        installCommand: 'openspec init . --tools codex',
-        updateCommand: 'openspec update',
+        installCommand: `npx @fission-ai/openspec@${OPENSPEC_CODEX_VERSION} init . --tools codex`,
+        updateCommand: `npx @fission-ai/openspec@${OPENSPEC_CODEX_VERSION} update`,
         skillPaths: ['.agents/skills/openspec-*/SKILL.md'],
         requiredFor: ['OpenSpec change proposal, spec, task, and archive work'],
         notes: [
           'Run the install command from the workspace root after agent-fabric init or blueprint create.',
           'Keep the skill content maintained by the official OpenSpec CLI; Agent Fabric records and verifies the capability contract only.',
+        ],
+      },
+      {
+        id: 'gsd-codex-skills',
+        purpose: 'Use official GSD Core Codex skills for execution planning, phase loops, context capture, and verification handoffs instead of reimplementing GSD flows in AGENTS.md.',
+        provider: 'official-gsd-core-cli',
+        version: GSD_CORE_CODEX_VERSION,
+        runtimes: ['codex'],
+        installCommand: `npx @opengsd/gsd-core@${GSD_CORE_CODEX_VERSION} --codex --local --profile=core`,
+        skillPaths: ['.codex/skills/gsd-*/SKILL.md', '.codex/gsd-core/VERSION'],
+        requiredFor: ['GSD phase planning, execution loops, state capture, and verification handoff work'],
+        notes: [
+          'Run the install command from the workspace root after agent-fabric init or blueprint create when Codex should use project-local GSD skills.',
+          'Keep GSD skill and runtime assets maintained by the official @opengsd/gsd-core installer; Agent Fabric records and verifies the capability contract only.',
+        ],
+      },
+      {
+        id: 'superpowers-codex-skills',
+        purpose: 'Use official Superpowers skill content for brainstorming, planning, TDD, review, and verification gates without depending on hand-written AGENTS.md workflow loops.',
+        provider: 'official-superpowers-repo',
+        sourceUrl: SUPERPOWERS_CODEX_SOURCE_URL,
+        sourceRef: SUPERPOWERS_CODEX_REF,
+        runtimes: ['codex'],
+        installCommand: SUPERPOWERS_CODEX_SYNC_COMMAND,
+        skillPaths: ['.codex/skills/superpowers-*/SKILL.md'],
+        requiredFor: ['Superpowers brainstorming, planning, TDD, code review, and verification quality gates'],
+        notes: [
+          'Codex also exposes Superpowers through the official plugin marketplace; this project-local mirror keeps the capability visible and refreshable from the workspace root.',
+          'Keep the skill content maintained by the official Superpowers repository; Agent Fabric records and verifies the capability contract only.',
         ],
       },
     ],

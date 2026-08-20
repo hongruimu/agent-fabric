@@ -114,13 +114,13 @@ Generates portable workflow files:
 - `.planning/phases/_template/VERIFICATION.md`
 - `tools/agent-workflow-verify.sh`
 
-`capabilities.json` records project-local workflow capabilities without vendoring third-party skill content. The default Codex capability points to official OpenSpec CLI provisioning:
+`capabilities.json` records project-local workflow capabilities without vendoring third-party skill content. The default Codex capabilities point to official/provider-owned provisioning for OpenSpec, GSD Core, and Superpowers:
 
 ```bash
 agent-fabric capabilities provision --target . --runtime codex
 ```
 
-Agent Fabric uses this file to route generated runtime instructions to local OpenSpec skills such as `.agents/skills/openspec-*/SKILL.md`; OpenSpec remains responsible for generating and maintaining those skills.
+Agent Fabric uses this file to route generated runtime instructions to local skills such as `.agents/skills/openspec-*/SKILL.md`, `.codex/skills/gsd-*/SKILL.md`, and `.codex/skills/superpowers-*/SKILL.md`; OpenSpec, GSD Core, and Superpowers remain responsible for maintaining their skill content.
 
 ### `inspect`
 
@@ -223,7 +223,7 @@ agent-fabric capabilities provision --target . --runtime codex
 agent-fabric capabilities provision --target . --runtime codex --list
 ```
 
-The default Codex capability runs the OpenSpec CLI commands that install and refresh `.agents/skills/openspec-*`. Use `--list` to inspect commands without executing external tools.
+The default Codex capabilities run the recorded OpenSpec, GSD Core, and Superpowers provider commands that install or refresh local workflow skills. Use `--list` to inspect commands without executing external tools.
 
 ### `doctor`
 

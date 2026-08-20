@@ -35,6 +35,9 @@ export interface WorkflowCapabilityConfig {
   id: string;
   purpose: string;
   provider: string;
+  version?: string;
+  sourceRef?: string;
+  sourceUrl?: string;
   runtimes?: Runtime[];
   installCommand?: string;
   updateCommand?: string;

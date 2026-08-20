@@ -289,7 +289,7 @@ test('init generates portable workflow files', () => {
   assert.ok(existsSync(join(target, 'tools/agent-workflow-verify.sh')));
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /demo-web-agent/);
   assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /openspec-codex-skills/);
-  assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /openspec init \. --tools codex/);
+  assert.match(readFileSync(join(target, 'agent-workflow/capabilities.json'), 'utf8'), /@fission-ai\/openspec@1\.10\.0 init \. --tools codex/);
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /Demo controller workspace/);
   assert.match(readFileSync(join(target, 'agent-workflow/agents.json'), 'utf8'), /\/workspace\/demo\/apps\/web/);
   assert.match(readFileSync(join(target, 'docs/architecture/web.md'), 'utf8'), /# Demo Web Architecture/);
@@ -750,7 +750,15 @@ test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   const plan = readFileSync(join(target, '.planning/phases/_template/PLAN.md'), 'utf8');
 
   assert.match(capabilities, /official-openspec-cli/);
+  assert.match(capabilities, /official-gsd-core-cli/);
+  assert.match(capabilities, /official-superpowers-repo/);
+  assert.match(capabilities, /@fission-ai\/openspec@1\.10\.0/);
+  assert.match(capabilities, /@opengsd\/gsd-core@1\.11\.0/);
+  assert.match(capabilities, /b36e0829c6d0140e93cfef2ca599b1b07d4a7797/);
+  assert.doesNotMatch(capabilities, /@latest/);
   assert.match(capabilities, /\.agents\/skills\/openspec-\*\/SKILL\.md/);
+  assert.match(capabilities, /\.codex\/skills\/gsd-\*\/SKILL\.md/);
+  assert.match(capabilities, /\.codex\/skills\/superpowers-\*\/SKILL\.md/);
   assert.match(policies, /superpowers/);
   assert.match(wrappers, /openspec.proposal/);
   assert.match(proposal, /Problem/);
@@ -793,7 +801,9 @@ test('generate creates Claude, Codex, and Gemini runtime files', () => {
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /demo-api-agent/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Demo controller workspace/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Local Workflow Capabilities/);
-  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /official OpenSpec CLI commands/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /\.codex\/skills\/gsd-\*/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /\.codex\/skills\/superpowers-\*/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /official provider commands/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Actual Path: `\/workspace\/demo\/apps\/web`/);
   assert.match(readFileSync(join(target, 'GEMINI.md'), 'utf8'), /agent-workflow\/policies.json/);
   assert.match(readFileSync(join(target, 'GEMINI.md'), 'utf8'), /Ask the controller to split cross-project work/);

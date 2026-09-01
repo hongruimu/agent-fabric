@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DoctorReport } from '../types.ts';
 
+const agentFabricOpenSpecSchema = 'agent-fabric-governed';
+
 export function collectDoctorReport(target: string): DoctorReport {
   const report: DoctorReport = { errors: [], ok: [] };
   checkRegistrySource(target, report);
@@ -10,6 +12,7 @@ export function collectDoctorReport(target: string): DoctorReport {
   checkPhaseWrapperSource(target, report);
   checkVerificationSource(target, report);
   checkTemplateFiles(target, report);
+  checkOpenSpecLocalSchema(target, report);
   return report;
 }
 
@@ -211,6 +214,50 @@ function checkTemplateFiles(target: string, report: DoctorReport): void {
   if (report.errors.length === before) report.ok.push('agent-workflow templates');
 }
 
+function checkOpenSpecLocalSchema(target: string, report: DoctorReport): void {
+  const configuredSchema = readOpenSpecConfiguredSchema(target);
+  if (configuredSchema !== agentFabricOpenSpecSchema) {
+    report.ok.push('openspec local schema not managed by Agent Fabric');
+    return;
+  }
+
+  const before = report.errors.length;
+  for (const path of requiredOpenSpecSchemaFiles()) {
+    if (!existsSync(join(target, path))) {
+      report.errors.push(`${path} is required`);
+    }
+  }
+  if (report.errors.length !== before) return;
+
+  requireFileIncludes(target, 'openspec/schemas/agent-fabric-governed/schema.yaml', [
+    'name: agent-fabric-governed',
+    'Agent Fabric governed template',
+    'GSD phase artifacts',
+  ], report);
+  requireFileIncludes(target, 'openspec/schemas/agent-fabric-governed/templates/proposal.md', [
+    'Change Classification',
+    'Affected Foundations',
+    'Capabilities',
+    'Minimum Slice Rationale',
+    'Drift Expectations',
+  ], report);
+  requireFileIncludes(target, 'openspec/schemas/agent-fabric-governed/templates/design.md', [
+    'Five-Step Loop',
+    'Architecture Drift Control',
+    'Contracts',
+  ], report);
+  requireFileIncludes(target, 'openspec/schemas/agent-fabric-governed/templates/tasks.md', [
+    'Characterize',
+    'Select',
+    'Contract',
+    'Implementation',
+    'Verification',
+    'Architecture Drift Check',
+  ], report);
+
+  if (report.errors.length === before) report.ok.push('openspec local schema');
+}
+
 function requiredTemplateFiles(): string[] {
   return [
     'agent-workflow/templates/implementation-log.md',
@@ -221,11 +268,43 @@ function requiredTemplateFiles(): string[] {
     'openspec/specs/_template/spec.md',
     '.planning/README.md',
     '.planning/phases/_template/CONTEXT.md',
+    '.planning/phases/_template/OPEN_SPEC_HANDOFF.md',
     '.planning/phases/_template/PLAN.md',
     '.planning/phases/_template/SUMMARY.md',
     '.planning/phases/_template/UAT.md',
     '.planning/phases/_template/VERIFICATION.md',
   ];
+}
+
+function readOpenSpecConfiguredSchema(target: string): string | undefined {
+  const path = join(target, 'openspec/config.yaml');
+  if (!existsSync(path)) return undefined;
+
+  const content = readFileSync(path, 'utf8');
+  for (const line of content.split('\n')) {
+    const match = /^schema:\s*([^#\s]+)\s*(?:#.*)?$/.exec(line.trim());
+    if (match) return match[1];
+  }
+  return undefined;
+}
+
+function requiredOpenSpecSchemaFiles(): string[] {
+  return [
+    'openspec/schemas/agent-fabric-governed/schema.yaml',
+    'openspec/schemas/agent-fabric-governed/templates/proposal.md',
+    'openspec/schemas/agent-fabric-governed/templates/design.md',
+    'openspec/schemas/agent-fabric-governed/templates/tasks.md',
+    'openspec/schemas/agent-fabric-governed/templates/spec.md',
+  ];
+}
+
+function requireFileIncludes(target: string, path: string, requiredText: string[], report: DoctorReport): void {
+  const content = readFileSync(join(target, path), 'utf8');
+  for (const text of requiredText) {
+    if (!content.includes(text)) {
+      report.errors.push(`${path} must include "${text}"`);
+    }
+  }
 }
 
 function readJsonForDoctor(target: string, path: string, report: DoctorReport): unknown {

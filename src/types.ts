@@ -159,6 +159,8 @@ export type ParsedArgs = {
   output?: string;
   preset?: string;
   target?: string;
+  change?: string;
+  phase?: string;
   from?: InspectImporter;
   runtime?: Runtime;
   agent?: string;
@@ -167,6 +169,7 @@ export type ParsedArgs = {
   report?: boolean;
   suite?: boolean;
   stdout?: boolean;
+  write?: boolean;
   help?: boolean;
 };
 

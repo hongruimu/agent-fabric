@@ -9,7 +9,7 @@ export function renderImplementationLogTemplate(): string {
 }
 
 export function renderPhaseHandoffTemplate(): string {
-  return `# Phase Handoff\n\nUse this when pausing, switching runtime, or passing work to another implementation agent.\n\n## Current State\n\n- Active change:\n- Active phase:\n- Target project:\n- Status:\n\n## Decisions\n\n- Decision:\n- Reason:\n- Source artifact:\n\n## Next Actions\n\n- [ ] Action:\n- [ ] Verification:\n- [ ] Documentation update:\n\n## Risks\n\n- Risk:\n- Mitigation:\n`;
+  return `# Phase Handoff\n\nUse this when pausing, switching runtime, or passing work to another implementation agent. This is the bridge between the durable OpenSpec change and the active GSD phase state.\n\n## Current State\n\n- Active change:\n- GSD phase:\n- Target project:\n- Status:\n\n## Source Artifacts\n\n- OpenSpec proposal:\n- OpenSpec design:\n- OpenSpec specs:\n- OpenSpec tasks:\n- GSD context:\n- GSD plan:\n- GSD verification:\n\n## Decisions\n\n- Decision:\n- Reason:\n- Source artifact:\n\n## Next Actions\n\n- [ ] Action:\n- [ ] Verification:\n- [ ] Documentation update:\n\n## Risks\n\n- Risk:\n- Mitigation:\n`;
 }
 
 export function renderVerifyScript(): string {

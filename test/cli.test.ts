@@ -108,6 +108,36 @@ function writeConfigWithVerification(dir: string): string {
   return configPath;
 }
 
+function writeCompletedChangeAndPhase(
+  dir: string,
+  change: string,
+  phase: string,
+  overrides: { tasks?: string; verification?: string } = {},
+): void {
+  const changeDir = join(dir, 'openspec/changes', change);
+  const phaseDir = join(dir, '.planning/phases', phase);
+  mkdirSync(changeDir, { recursive: true });
+  mkdirSync(phaseDir, { recursive: true });
+
+  writeFileSync(join(changeDir, 'proposal.md'), '# Proposal\n\n## Problem\n\nAdd navigation.\n');
+  writeFileSync(join(changeDir, 'design.md'), '# Design\n\n## Overview\n\nGenerate navigation.\n');
+  writeFileSync(join(changeDir, 'tasks.md'), overrides.tasks ?? '# Tasks\n\n- [x] Characterize behavior.\n- [x] Verify completion.\n');
+
+  writeFileSync(join(phaseDir, 'CONTEXT.md'), `# Context\n\n## OpenSpec Source\n\n- OpenSpec change: openspec/changes/${change}\n- OpenSpec proposal: openspec/changes/${change}/proposal.md\n- OpenSpec design: openspec/changes/${change}/design.md\n- OpenSpec tasks: openspec/changes/${change}/tasks.md\n`);
+  writeFileSync(join(phaseDir, 'OPEN_SPEC_HANDOFF.md'), `# OpenSpec Handoff\n\n## Source Contract\n\n- Change: openspec/changes/${change}\n- Proposal: openspec/changes/${change}/proposal.md\n- Design: openspec/changes/${change}/design.md\n- Specs: openspec/changes/${change}/specs/\n- Tasks: openspec/changes/${change}/tasks.md\n- GSD phase: .planning/phases/${phase}\n`);
+  writeFileSync(join(phaseDir, 'PLAN.md'), `# Plan\n\n## Source OpenSpec Contract\n\n- Change: openspec/changes/${change}\n- Tasks: openspec/changes/${change}/tasks.md\n\n## Execution Decomposition\n\n- [x] Implement navigation.\n`);
+  writeFileSync(join(phaseDir, 'VERIFICATION.md'), overrides.verification ?? '# Verification\n\n## Commands\n\n| Command | Status | Evidence |\n| --- | --- | --- |\n| npm test | passed | 2 tests passed |\n');
+  writeFileSync(join(phaseDir, 'SUMMARY.md'), '# Summary\n\n## Completed\n\n- Navigation implemented.\n\n## Changed Files\n\n- src/navigation.ts\n');
+}
+
+function writeOpenSpecChange(dir: string, change: string): void {
+  const changeDir = join(dir, 'openspec/changes', change);
+  mkdirSync(changeDir, { recursive: true });
+  writeFileSync(join(changeDir, 'proposal.md'), '# Proposal\n\n## Problem\n\nAdd navigation.\n');
+  writeFileSync(join(changeDir, 'design.md'), '# Design\n\n## Overview\n\nGenerate navigation.\n');
+  writeFileSync(join(changeDir, 'tasks.md'), '# Tasks\n\n- [ ] Characterize behavior.\n- [ ] Verify completion.\n');
+}
+
 function writeConfigWithCustomGovernance(dir: string): string {
   const configPath = writeConfig(dir);
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
@@ -728,12 +758,18 @@ test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   const expectedFiles = [
     'agent-workflow/templates/implementation-log.md',
     'agent-workflow/templates/phase-handoff.md',
+    'openspec/schemas/agent-fabric-governed/schema.yaml',
+    'openspec/schemas/agent-fabric-governed/templates/proposal.md',
+    'openspec/schemas/agent-fabric-governed/templates/design.md',
+    'openspec/schemas/agent-fabric-governed/templates/tasks.md',
+    'openspec/schemas/agent-fabric-governed/templates/spec.md',
     'openspec/changes/_template/proposal.md',
     'openspec/changes/_template/design.md',
     'openspec/changes/_template/tasks.md',
     'openspec/specs/_template/spec.md',
     '.planning/README.md',
     '.planning/phases/_template/CONTEXT.md',
+    '.planning/phases/_template/OPEN_SPEC_HANDOFF.md',
     '.planning/phases/_template/PLAN.md',
     '.planning/phases/_template/SUMMARY.md',
     '.planning/phases/_template/UAT.md',
@@ -748,7 +784,18 @@ test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   const policies = readFileSync(join(target, 'agent-workflow/policies.json'), 'utf8');
   const wrappers = readFileSync(join(target, 'agent-workflow/phase-wrappers.json'), 'utf8');
   const proposal = readFileSync(join(target, 'openspec/changes/_template/proposal.md'), 'utf8');
+  const changeTasks = readFileSync(join(target, 'openspec/changes/_template/tasks.md'), 'utf8');
+  const openSpecConfig = readFileSync(join(target, 'openspec/config.yaml'), 'utf8');
+  const schema = readFileSync(join(target, 'openspec/schemas/agent-fabric-governed/schema.yaml'), 'utf8');
+  const schemaProposal = readFileSync(join(target, 'openspec/schemas/agent-fabric-governed/templates/proposal.md'), 'utf8');
+  const schemaDesign = readFileSync(join(target, 'openspec/schemas/agent-fabric-governed/templates/design.md'), 'utf8');
+  const schemaTasks = readFileSync(join(target, 'openspec/schemas/agent-fabric-governed/templates/tasks.md'), 'utf8');
+  const planningReadme = readFileSync(join(target, '.planning/README.md'), 'utf8');
+  const context = readFileSync(join(target, '.planning/phases/_template/CONTEXT.md'), 'utf8');
+  const openSpecHandoff = readFileSync(join(target, '.planning/phases/_template/OPEN_SPEC_HANDOFF.md'), 'utf8');
   const plan = readFileSync(join(target, '.planning/phases/_template/PLAN.md'), 'utf8');
+  const verification = readFileSync(join(target, '.planning/phases/_template/VERIFICATION.md'), 'utf8');
+  const handoff = readFileSync(join(target, 'agent-workflow/templates/phase-handoff.md'), 'utf8');
 
   assert.match(capabilities, /official-openspec-cli/);
   assert.match(capabilities, /official-gsd-core-cli/);
@@ -761,9 +808,36 @@ test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   assert.match(capabilities, /\.codex\/skills\/gsd-\*\/SKILL\.md/);
   assert.match(capabilities, /\.codex\/skills\/superpowers-\*\/SKILL\.md/);
   assert.match(policies, /superpowers/);
+  assert.match(policies, /OpenSpec captures durable facts and behavior/);
+  assert.match(policies, /GSD-style planning captures execution state and handoff context/);
+  assert.match(policies, /openspec_gsd_handoff/);
+  assert.match(policies, /"low": \[\s*"verification\.before_completion"\s*\]/);
   assert.match(wrappers, /openspec.proposal/);
+  assert.match(wrappers, /\.planning\/phases\/<phase>\/CONTEXT\.md/);
   assert.match(proposal, /Problem/);
-  assert.match(plan, /Verification Strategy/);
+  assert.match(proposal, /Capabilities/);
+  assert.match(openSpecConfig, /schema: agent-fabric-governed/);
+  assert.match(schema, /name: agent-fabric-governed/);
+  assert.match(schema, /Agent Fabric governed template/);
+  assert.match(schema, /Change Guardrails/);
+  assert.match(schemaProposal, /Change Classification/);
+  assert.match(schemaProposal, /Affected Foundations/);
+  assert.match(schemaProposal, /Minimum Slice Rationale/);
+  assert.match(schemaProposal, /Drift Expectations/);
+  assert.match(schemaDesign, /Five-Step Loop/);
+  assert.match(schemaDesign, /Architecture Drift Control/);
+  assert.match(changeTasks, /Change Guardrails/);
+  assert.match(schemaTasks, /Change Guardrails/);
+  assert.match(schemaTasks, /Source-of-truth ownership is unchanged or explicitly updated/);
+  assert.match(schemaTasks, /Architecture Drift Check/);
+  assert.match(planningReadme, /OpenSpec-to-GSD Handoff/);
+  assert.match(context, /OpenSpec proposal/);
+  assert.match(openSpecHandoff, /Guardrail Source/);
+  assert.match(openSpecHandoff, /OpenSpec guardrails: openspec\/changes\/<change-id>\/tasks\.md#change-guardrails/);
+  assert.match(openSpecHandoff, /OpenSpec owns durable requirements and acceptance facts/);
+  assert.match(plan, /Agent Fabric does not translate OpenSpec tasks into GSD tasks/);
+  assert.match(verification, /OpenSpec Change/);
+  assert.match(handoff, /GSD phase/);
   assert.doesNotMatch(`${policies}\n${wrappers}\n${proposal}\n${plan}`, /ACGN|acgn/);
 });
 
@@ -902,6 +976,301 @@ test('doctor validates workflow sources after init', () => {
   assert.match(output, /OK agent-workflow\/phase-wrappers.json/);
   assert.match(output, /OK agent-workflow\/verification.json/);
   assert.match(output, /OK agent-workflow templates/);
+  assert.match(output, /OK openspec local schema/);
+});
+
+test('doctor rejects missing governed OpenSpec schema files', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-doctor-missing-openspec-schema-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  rmSync(join(target, 'openspec/schemas/agent-fabric-governed/templates/proposal.md'));
+
+  const result = runFailure(['doctor', '--target', target]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /openspec\/schemas\/agent-fabric-governed\/templates\/proposal\.md is required/);
+});
+
+test('doctor rejects governed OpenSpec templates without required headings', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-doctor-invalid-openspec-schema-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeFileSync(join(target, 'openspec/schemas/agent-fabric-governed/templates/design.md'), '# Design\n');
+
+  const result = runFailure(['doctor', '--target', target]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /openspec\/schemas\/agent-fabric-governed\/templates\/design\.md must include "Five-Step Loop"/);
+});
+
+test('doctor accepts projects that use non-Fabric OpenSpec schema', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-doctor-external-openspec-schema-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeFileSync(join(target, 'openspec/config.yaml'), 'schema: spec-driven\n');
+  rmSync(join(target, 'openspec/schemas/agent-fabric-governed'), { recursive: true, force: true });
+
+  const output = run(['doctor', '--target', target]);
+
+  assert.match(output, /OK openspec local schema not managed by Agent Fabric/);
+});
+
+test('handoff complete check validates OpenSpec and GSD completion bridge', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-ok-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation');
+
+  const output = run([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.match(output, /OK openspec change openspec\/changes\/add-navigation/);
+  assert.match(output, /OK gsd phase \.planning\/phases\/phase-add-navigation/);
+  assert.match(output, /OK gsd phase references OpenSpec change/);
+  assert.match(output, /OK verification evidence recorded/);
+  assert.match(output, /OK openspec tasks complete/);
+  assert.match(output, /OK handoff complete check/);
+});
+
+test('handoff start check previews GSD phase files without writing', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-start-check-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeOpenSpecChange(target, 'add-navigation');
+
+  const output = run([
+    'handoff', 'start',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.match(output, /OK openspec change openspec\/changes\/add-navigation/);
+  assert.match(output, /WOULD_WRITE \.planning\/phases\/phase-add-navigation\/CONTEXT\.md/);
+  assert.match(output, /WOULD_WRITE \.planning\/phases\/phase-add-navigation\/OPEN_SPEC_HANDOFF\.md/);
+  assert.doesNotMatch(output, /PLAN\.md/);
+  assert.doesNotMatch(output, /VERIFICATION\.md/);
+  assert.doesNotMatch(output, /UAT\.md/);
+  assert.doesNotMatch(output, /SUMMARY\.md/);
+  assert.match(output, /OK handoff start check/);
+  assert.equal(existsSync(join(target, '.planning/phases/phase-add-navigation/CONTEXT.md')), false);
+});
+
+test('handoff start check reports existing linked phase without duplicate OK prefix', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-start-existing-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation');
+
+  const output = run([
+    'handoff', 'start',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.match(output, /WOULD_UPDATE \.planning\/phases\/phase-add-navigation\/CONTEXT\.md/);
+  assert.doesNotMatch(output, /OK OK/);
+});
+
+test('handoff start write creates GSD phase linked to OpenSpec change', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-start-write-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeOpenSpecChange(target, 'add-navigation');
+
+  const output = run([
+    'handoff', 'start',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--write',
+  ]);
+
+  const context = readFileSync(join(target, '.planning/phases/phase-add-navigation/CONTEXT.md'), 'utf8');
+  const handoff = readFileSync(join(target, '.planning/phases/phase-add-navigation/OPEN_SPEC_HANDOFF.md'), 'utf8');
+  const state = readFileSync(join(target, '.planning/STATE.md'), 'utf8');
+  const tasks = readFileSync(join(target, 'openspec/changes/add-navigation/tasks.md'), 'utf8');
+  const planPath = join(target, '.planning/phases/phase-add-navigation/PLAN.md');
+  const verificationPath = join(target, '.planning/phases/phase-add-navigation/VERIFICATION.md');
+  const uatPath = join(target, '.planning/phases/phase-add-navigation/UAT.md');
+  const summaryPath = join(target, '.planning/phases/phase-add-navigation/SUMMARY.md');
+
+  assert.match(output, /WROTE \.planning\/phases\/phase-add-navigation\/CONTEXT\.md/);
+  assert.match(output, /WROTE \.planning\/phases\/phase-add-navigation\/OPEN_SPEC_HANDOFF\.md/);
+  assert.match(output, /OK handoff start write/);
+  assert.match(context, /OpenSpec change: openspec\/changes\/add-navigation/);
+  assert.match(context, /## Request/);
+  assert.match(context, /User goal: Start GSD execution phase for openspec\/changes\/add-navigation\./);
+  assert.match(context, /## Target Projects/);
+  assert.match(context, /Write scope: \.planning\/phases\/phase-add-navigation\/\*\*/);
+  assert.match(context, /## Constraints/);
+  assert.match(handoff, /## Source Contract/);
+  assert.match(handoff, /Change: openspec\/changes\/add-navigation/);
+  assert.match(handoff, /OpenSpec guardrails: openspec\/changes\/add-navigation\/tasks\.md#change-guardrails/);
+  assert.match(handoff, /OpenSpec owns durable requirements and acceptance facts/);
+  assert.match(handoff, /GSD owns execution plan, execution state, verification evidence, and summary/);
+  assert.match(handoff, /Generate or update a GSD-native `PLAN\.md` from this handoff context/);
+  assert.equal(handoff.match(/## Tool Boundary/g)?.length, 1);
+  assert.equal(handoff.match(/## Guardrail Source/g)?.length, 1);
+  assert.doesNotMatch(handoff, /- \[ \] Characterize behavior\./);
+  assert.doesNotMatch(handoff, /- \[ \] Verify completion\./);
+  assert.match(state, /OpenSpec Change:\*\* add-navigation/);
+  assert.match(state, /GSD Phase:\*\* phase-add-navigation/);
+  assert.match(tasks, /- \[ \] Characterize behavior/);
+  assert.equal(existsSync(planPath), false);
+  assert.equal(existsSync(verificationPath), false);
+  assert.equal(existsSync(uatPath), false);
+  assert.equal(existsSync(summaryPath), false);
+});
+
+test('handoff start write appends bridge to existing unlinked phase', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-start-append-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeOpenSpecChange(target, 'add-navigation');
+  const phaseDir = join(target, '.planning/phases/phase-add-navigation');
+  mkdirSync(phaseDir, { recursive: true });
+  writeFileSync(join(phaseDir, 'CONTEXT.md'), '# Context\n\nExisting context.\n');
+  writeFileSync(join(phaseDir, 'PLAN.md'), '# Plan\n\nExisting plan.\n');
+
+  const output = run([
+    'handoff', 'start',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--write',
+  ]);
+
+  const context = readFileSync(join(phaseDir, 'CONTEXT.md'), 'utf8');
+  const plan = readFileSync(join(phaseDir, 'PLAN.md'), 'utf8');
+  const handoff = readFileSync(join(phaseDir, 'OPEN_SPEC_HANDOFF.md'), 'utf8');
+
+  assert.match(output, /UPDATED \.planning\/phases\/phase-add-navigation\/CONTEXT\.md/);
+  assert.match(output, /WROTE \.planning\/phases\/phase-add-navigation\/OPEN_SPEC_HANDOFF\.md/);
+  assert.match(context, /Existing context/);
+  assert.match(context, /OpenSpec change: openspec\/changes\/add-navigation/);
+  assert.match(plan, /Existing plan/);
+  assert.doesNotMatch(plan, /Tasks: openspec\/changes\/add-navigation\/tasks\.md/);
+  assert.match(handoff, /Change: openspec\/changes\/add-navigation/);
+  assert.match(handoff, /OpenSpec guardrails: openspec\/changes\/add-navigation\/tasks\.md#change-guardrails/);
+});
+
+test('handoff start write hydrates OpenSpec handoff from project template', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-start-template-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeOpenSpecChange(target, 'add-navigation');
+  writeFileSync(join(target, '.planning/phases/_template/OPEN_SPEC_HANDOFF.md'), `# OpenSpec Handoff\n\n## Custom Note\n\nKeep this project-specific guidance.\n\n## Source Contract\n\n- Change:\n- Proposal:\n- Design:\n- Specs:\n- Tasks:\n- GSD phase:\n- Completion check:\n`);
+
+  run([
+    'handoff', 'start',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--write',
+  ]);
+
+  const handoff = readFileSync(join(target, '.planning/phases/phase-add-navigation/OPEN_SPEC_HANDOFF.md'), 'utf8');
+
+  assert.match(handoff, /Keep this project-specific guidance/);
+  assert.match(handoff, /Change: openspec\/changes\/add-navigation/);
+  assert.match(handoff, /OpenSpec guardrails: openspec\/changes\/add-navigation\/tasks\.md#change-guardrails/);
+  assert.match(handoff, /Completion check: agent-fabric handoff complete --target \. --change add-navigation --phase phase-add-navigation --check/);
+  assert.match(handoff, /## Tool Boundary/);
+});
+
+test('handoff start write hydrates existing unlinked OpenSpec handoff without duplicate sections', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-start-existing-handoff-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeOpenSpecChange(target, 'add-navigation');
+  const phaseDir = join(target, '.planning/phases/phase-add-navigation');
+  mkdirSync(phaseDir, { recursive: true });
+  writeFileSync(join(phaseDir, 'OPEN_SPEC_HANDOFF.md'), `# OpenSpec Handoff\n\n## Custom Note\n\nKeep this phase-local guidance.\n\n## Source Contract\n\n- Change:\n- Proposal:\n- Design:\n- Specs:\n- Tasks:\n- GSD phase:\n- Completion check:\n`);
+
+  const output = run([
+    'handoff', 'start',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--write',
+  ]);
+
+  const handoff = readFileSync(join(phaseDir, 'OPEN_SPEC_HANDOFF.md'), 'utf8');
+
+  assert.match(output, /UPDATED \.planning\/phases\/phase-add-navigation\/OPEN_SPEC_HANDOFF\.md/);
+  assert.match(handoff, /Keep this phase-local guidance/);
+  assert.match(handoff, /Change: openspec\/changes\/add-navigation/);
+  assert.equal(handoff.match(/## Source Contract/g)?.length, 1);
+  assert.equal(handoff.match(/## Guardrail Source/g)?.length, 1);
+  assert.equal(handoff.match(/## Tool Boundary/g)?.length, 1);
+  assert.equal(handoff.match(/## Required GSD Action/g)?.length, 1);
+  assert.equal(handoff.match(/## Completion Gate/g)?.length, 1);
+});
+
+test('handoff complete check rejects missing execution evidence', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-missing-evidence-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation', { verification: '# Verification\n' });
+
+  const result = runFailure([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERROR \.planning\/phases\/phase-add-navigation\/VERIFICATION\.md must record at least one command result/);
+});
+
+test('handoff complete check rejects missing OpenSpec handoff bridge', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-missing-bridge-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation');
+  rmSync(join(target, '.planning/phases/phase-add-navigation/OPEN_SPEC_HANDOFF.md'));
+
+  const result = runFailure([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERROR \.planning\/phases\/phase-add-navigation\/OPEN_SPEC_HANDOFF\.md is required/);
+});
+
+test('handoff complete check rejects unchecked OpenSpec tasks', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-unchecked-tasks-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation', {
+    tasks: '# Tasks\n\n- [x] Characterize behavior.\n- [ ] Verify completion.\n',
+  });
+
+  const result = runFailure([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERROR openspec\/changes\/add-navigation\/tasks\.md has 1 unchecked task/);
 });
 
 test('doctor accepts legacy workflow sources without capabilities', () => {
@@ -1029,6 +1398,8 @@ test('help documents commands', () => {
   assert.match(output, /agent-fabric generate/);
   assert.match(output, /agent-fabric doctor/);
   assert.match(output, /agent-fabric verify/);
+  assert.match(output, /agent-fabric handoff start/);
+  assert.match(output, /agent-fabric handoff complete/);
 });
 
 test('package bin wrapper runs the CLI', () => {

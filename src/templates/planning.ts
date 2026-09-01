@@ -1,37 +1,272 @@
 import type { AgentFabricConfig } from '../types.ts';
 
 export function renderPlanningReadme(): string {
-  return `# Planning\n\nThis directory stores GSD-style execution state generated or organized by Agent Fabric.\n\n## Recommended Flow\n\n1. Copy \`.planning/phases/_template/\` to a named phase directory.\n2. Fill \`CONTEXT.md\` before implementation.\n3. Keep \`PLAN.md\` updated while work is active.\n4. Record check output in \`VERIFICATION.md\` before completion.\n5. Write \`SUMMARY.md\` and \`UAT.md\` when handing off or validating behavior.\n\n## Source Of Truth\n\n- Facts and accepted behavior live in \`openspec/\`.\n- Boundaries and runtime agents live in \`agent-workflow/agents.json\`.\n- Quality gates live in \`agent-workflow/policies.json\`.\n`;
+  return `# Planning
+
+This directory stores GSD-style execution state generated or organized by Agent Fabric.
+
+## OpenSpec-to-GSD Handoff
+
+OpenSpec owns durable change contracts: proposal, design, delta specs, and outcome-level tasks. GSD owns execution state: context, execution plan, command evidence, summary, UAT, and handoff notes.
+
+Before implementing a medium or high risk OpenSpec change, create or update a named phase under \`.planning/phases/<phase>/\` and link it to the OpenSpec change. Use \`CONTEXT.md\` and \`OPEN_SPEC_HANDOFF.md\` to bind source artifacts and boundaries. Let GSD generate or update \`PLAN.md\` from that context, then use \`VERIFICATION.md\` and \`SUMMARY.md\` as execution evidence. Agent Fabric validates the bridge; it does not translate OpenSpec tasks into GSD plans.
+
+## Recommended Flow
+
+1. Create or update \`.planning/phases/<phase>/\` with \`agent-fabric handoff start\`.
+2. Let GSD create or update \`PLAN.md\` from \`CONTEXT.md\` and \`OPEN_SPEC_HANDOFF.md\`.
+3. Keep \`PLAN.md\` updated while work is active.
+4. Record check output in \`VERIFICATION.md\` before completion.
+5. Write \`SUMMARY.md\` after execution completion, then run the completion bridge check.
+
+## Source Of Truth
+
+- Facts and accepted behavior live in \`openspec/\`.
+- Execution state and verification handoff live in \`.planning/\`.
+- Boundaries and runtime agents live in \`agent-workflow/agents.json\`.
+- Quality gates live in \`agent-workflow/policies.json\`.
+`;
 }
 
 export function renderPlanningProject(config: AgentFabricConfig): string {
-  return `# ${config.project.name}\n\n${config.project.description ?? 'Agent Fabric project.'}\n`;
+  return `# ${config.project.name}
+
+${config.project.description ?? 'Agent Fabric project.'}
+`;
 }
 
 export function renderPlanningState(config: AgentFabricConfig): string {
-  return `# State\n\n- **Project:** ${config.project.name}\n- **OpenSpec Change:** none active\n- **Status:** Agent Fabric bootstrap initialized\n`;
+  return `# State
+
+- **Project:** ${config.project.name}
+- **OpenSpec Change:** none active
+- **GSD Phase:** none active
+- **Status:** Agent Fabric bootstrap initialized
+`;
 }
 
 export function renderPlanningRoadmap(): string {
-  return `# Roadmap\n\n## Bootstrap\n\n- [x] Initialize Agent Fabric workflow files.\n- [ ] Create first OpenSpec change.\n`;
+  return `# Roadmap
+
+## Bootstrap
+
+- [x] Initialize Agent Fabric workflow files.
+- [ ] Create first OpenSpec change.
+- [ ] Create first GSD phase for an active OpenSpec change.
+`;
 }
 
 export function renderPlanningContextTemplate(): string {
-  return `# Context\n\n## Request\n\n- User goal:\n- Trigger:\n- Date:\n\n## Source Artifacts\n\n- OpenSpec change:\n- Project docs:\n- Agent registry entry:\n\n## Target Projects\n\n- Project:\n- Write scope:\n- Protected scope:\n\n## Assumptions\n\n- \n\n## Constraints\n\n- \n`;
+  return `# Context
+
+## Request
+
+- User goal:
+- Trigger:
+- Date:
+
+## OpenSpec Source
+
+- OpenSpec change:
+- OpenSpec proposal:
+- OpenSpec design:
+- OpenSpec specs:
+- OpenSpec tasks:
+
+## Source Artifacts
+
+- Project docs:
+- Agent registry entry:
+- Evidence or baseline inputs:
+
+## Target Projects
+
+- Project:
+- Write scope:
+- Protected scope:
+
+## Assumptions
+
+-
+
+## Constraints
+
+-
+`;
 }
 
 export function renderPlanningPlanTemplate(): string {
-  return `# Plan\n\n## Outcome\n\nDescribe the target outcome in one or two sentences.\n\n## Steps\n\n- [ ] Step:\n- [ ] Step:\n- [ ] Step:\n\n## Verification Strategy\n\n- Command:\n- Expected evidence:\n- Risk if skipped:\n\n## Change Control\n\n- OpenSpec update needed:\n- Runtime regeneration needed:\n- Cross-project split needed:\n`;
+  return `---
+phase:
+plan:
+type: execute
+wave:
+depends_on: []
+files_modified: []
+autonomous: true
+requirements: []
+user_setup: []
+must_haves:
+  truths: []
+  artifacts: []
+  key_links: []
+---
+
+# Plan
+
+## Execution Context
+
+Reference \`CONTEXT.md\` and \`OPEN_SPEC_HANDOFF.md\`. GSD should fill this plan from those files; Agent Fabric does not translate OpenSpec tasks into GSD tasks.
+
+## Outcome
+
+Describe the target outcome in one or two sentences.
+
+## Execution Decomposition
+
+GSD should replace this section with concrete \`<tasks>\` and \`<task>\` entries during planning. This template intentionally contains no executable placeholder task.
+
+## Verification Strategy
+
+- Command:
+- Expected evidence:
+- Risk if skipped:
+
+## Drift Handling
+
+- Architecture docs update needed:
+- OpenSpec update needed:
+- Agent runtime regeneration needed:
+- Evidence or baseline update needed:
+- Cross-project split needed:
+`;
+}
+
+export function renderPlanningOpenSpecHandoffTemplate(): string {
+  return `# OpenSpec Handoff
+
+## Source Contract
+
+- Change:
+- Proposal:
+- Design:
+- Specs:
+- Tasks:
+- GSD phase:
+- Completion check:
+
+## Guardrail Source
+
+- OpenSpec guardrails: openspec/changes/<change-id>/tasks.md#change-guardrails
+- GSD must execute and verify these guardrails, not redefine them.
+
+## Tool Boundary
+
+- OpenSpec owns durable requirements and acceptance facts.
+- GSD owns execution plan, execution state, verification evidence, and summary.
+- Agent Fabric owns bridge validation and drift checks.
+
+## Required GSD Action
+
+Generate or update a GSD-native \`PLAN.md\` from this handoff context.
+Do not copy OpenSpec checkbox tasks as GSD requirements.
+Do not mark OpenSpec tasks complete before matching evidence exists.
+
+## Completion Gate
+
+Run:
+
+\`\`\`bash
+agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check
+\`\`\`
+`;
 }
 
 export function renderPlanningSummaryTemplate(): string {
-  return `# Summary\n\n## Completed\n\n- \n\n## Changed Files\n\n- \n\n## Decisions\n\n- \n\n## Follow-Up\n\n- \n`;
+  return `# Summary
+
+## OpenSpec Change
+
+- Change:
+- Phase:
+
+## Completed
+
+-
+
+## Changed Files
+
+-
+
+## Decisions
+
+-
+
+## Verification
+
+-
+
+## Follow-Up
+
+-
+`;
 }
 
 export function renderPlanningUatTemplate(): string {
-  return `# UAT\n\n## Acceptance Scenarios\n\n### Scenario: <name>\n\n- Given:\n- When:\n- Then:\n\n## Manual Checks\n\n- [ ] Check:\n\n## Result\n\n- Status:\n- Notes:\n`;
+  return `# UAT
+
+## OpenSpec Change
+
+- Change:
+- Phase:
+
+## Acceptance Scenarios
+
+### Scenario: <name>
+
+- Given:
+- When:
+- Then:
+
+## Manual Checks
+
+- [ ] Check:
+
+## Result
+
+- Status:
+- Notes:
+`;
 }
 
 export function renderPlanningVerificationTemplate(): string {
-  return `# Verification\n\n## Commands\n\n| Command | Status | Evidence |\n| --- | --- | --- |\n|  |  |  |\n\n## Generated Artifact Drift\n\n- Runtime:\n- Result:\n\n## Completion Evidence\n\n- Tests:\n- Build:\n- Lint:\n- Manual validation:\n\n## Unable To Run\n\nRecord any skipped check with the reason and risk.\n`;
+  return `# Verification
+
+## OpenSpec Change
+
+- Change:
+- Phase:
+
+## Commands
+
+| Command | Status | Evidence |
+| --- | --- | --- |
+|  |  |  |
+
+## Generated Artifact Drift
+
+- Runtime:
+- Result:
+
+## Completion Evidence
+
+- Tests:
+- Build:
+- Lint:
+- Manual validation:
+
+## Unable To Run
+
+Record any skipped check with the reason and risk.
+`;
 }

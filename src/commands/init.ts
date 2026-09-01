@@ -12,10 +12,12 @@ import {
   renderOpenSpecDesignTemplate,
   renderOpenSpecProject,
   renderOpenSpecProposalTemplate,
+  renderOpenSpecSchema,
   renderOpenSpecSpecTemplate,
   renderOpenSpecTasksTemplate,
   renderPhaseHandoffTemplate,
   renderPlanningContextTemplate,
+  renderPlanningOpenSpecHandoffTemplate,
   renderPlanningPlanTemplate,
   renderPlanningProject,
   renderPlanningReadme,
@@ -46,6 +48,11 @@ export function initProject(args: ParsedArgs): void {
   writeText(target, 'agent-workflow/templates/phase-handoff.md', renderPhaseHandoffTemplate());
   writeText(target, 'openspec/config.yaml', renderOpenSpecConfig(config));
   writeText(target, 'openspec/project.md', renderOpenSpecProject(config));
+  writeText(target, 'openspec/schemas/agent-fabric-governed/schema.yaml', renderOpenSpecSchema());
+  writeText(target, 'openspec/schemas/agent-fabric-governed/templates/proposal.md', renderOpenSpecProposalTemplate());
+  writeText(target, 'openspec/schemas/agent-fabric-governed/templates/design.md', renderOpenSpecDesignTemplate());
+  writeText(target, 'openspec/schemas/agent-fabric-governed/templates/tasks.md', renderOpenSpecTasksTemplate());
+  writeText(target, 'openspec/schemas/agent-fabric-governed/templates/spec.md', renderOpenSpecSpecTemplate());
   writeText(target, 'openspec/changes/_template/proposal.md', renderOpenSpecProposalTemplate());
   writeText(target, 'openspec/changes/_template/design.md', renderOpenSpecDesignTemplate());
   writeText(target, 'openspec/changes/_template/tasks.md', renderOpenSpecTasksTemplate());
@@ -55,6 +62,7 @@ export function initProject(args: ParsedArgs): void {
   writeText(target, '.planning/STATE.md', renderPlanningState(config));
   writeText(target, '.planning/ROADMAP.md', renderPlanningRoadmap());
   writeText(target, '.planning/phases/_template/CONTEXT.md', renderPlanningContextTemplate());
+  writeText(target, '.planning/phases/_template/OPEN_SPEC_HANDOFF.md', renderPlanningOpenSpecHandoffTemplate());
   writeText(target, '.planning/phases/_template/PLAN.md', renderPlanningPlanTemplate());
   writeText(target, '.planning/phases/_template/SUMMARY.md', renderPlanningSummaryTemplate());
   writeText(target, '.planning/phases/_template/UAT.md', renderPlanningUatTemplate());

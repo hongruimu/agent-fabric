@@ -42,6 +42,8 @@ npx -p @hongruimu/agent-fabric agent-fabric doctor --config agent-fabric.config.
 npx -p @hongruimu/agent-fabric agent-fabric init --config agent-fabric.config.json --target .
 npx -p @hongruimu/agent-fabric agent-fabric generate --runtime all --target .
 npx -p @hongruimu/agent-fabric agent-fabric verify --target .
+npx -p @hongruimu/agent-fabric agent-fabric handoff start --target . --change <change-id> --phase <phase-id> --write
+npx -p @hongruimu/agent-fabric agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check
 ```
 
 Or install as a project-local dev tool:
@@ -54,6 +56,8 @@ agent-fabric doctor --config agent-fabric.config.json
 agent-fabric init --config agent-fabric.config.json --target .
 agent-fabric generate --runtime all --target .
 agent-fabric verify --target .
+agent-fabric handoff start --target . --change <change-id> --phase <phase-id> --write
+agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check
 ```
 
 For an already initialized Agent Fabric workspace, generate a portable config draft from workflow sources:
@@ -100,6 +104,11 @@ Generates portable workflow files:
 - `agent-workflow/templates/phase-handoff.md`
 - `openspec/config.yaml`
 - `openspec/project.md`
+- `openspec/schemas/agent-fabric-governed/schema.yaml`
+- `openspec/schemas/agent-fabric-governed/templates/proposal.md`
+- `openspec/schemas/agent-fabric-governed/templates/design.md`
+- `openspec/schemas/agent-fabric-governed/templates/tasks.md`
+- `openspec/schemas/agent-fabric-governed/templates/spec.md`
 - `openspec/changes/_template/proposal.md`
 - `openspec/changes/_template/design.md`
 - `openspec/changes/_template/tasks.md`
@@ -109,6 +118,7 @@ Generates portable workflow files:
 - `.planning/STATE.md`
 - `.planning/ROADMAP.md`
 - `.planning/phases/_template/CONTEXT.md`
+- `.planning/phases/_template/OPEN_SPEC_HANDOFF.md`
 - `.planning/phases/_template/PLAN.md`
 - `.planning/phases/_template/SUMMARY.md`
 - `.planning/phases/_template/UAT.md`
@@ -122,6 +132,8 @@ agent-fabric capabilities provision --target . --runtime codex
 ```
 
 Agent Fabric uses this file to route generated runtime instructions to local skills such as `.agents/skills/openspec-*/SKILL.md`, `.codex/skills/gsd-*/SKILL.md`, and `.codex/skills/superpowers-*/SKILL.md`; OpenSpec, GSD Core, and Superpowers remain responsible for maintaining their skill content.
+
+Initialized projects opt in to the explicit `agent-fabric-governed` OpenSpec schema. This project-local schema adds Fabric governance templates without shadowing OpenSpec package schemas such as `spec-driven`.
 
 ### `inspect`
 
@@ -215,6 +227,27 @@ agent-fabric verify --suite --target .
 
 `verify --suite` runs commands from `agent-workflow/verification.json` in order and stops on the first failing command.
 
+### `handoff start`
+
+Creates or previews the bridge files that bind a GSD phase to an OpenSpec change without translating requirements into an execution plan:
+
+```bash
+agent-fabric handoff start --target . --change <change-id> --phase <phase-id> --check
+agent-fabric handoff start --target . --change <change-id> --phase <phase-id> --write
+```
+
+`--check` reports the files that would be created or updated without writing them. `--write` creates missing `CONTEXT.md` and `OPEN_SPEC_HANDOFF.md` files under `.planning/phases/<phase-id>/`, updates `.planning/STATE.md`, and appends OpenSpec references to existing bridge files when they are not already linked. It does not create `PLAN.md`, `VERIFICATION.md`, `SUMMARY.md`, or `UAT.md`; GSD remains responsible for planning and execution evidence, while OpenSpec remains the durable requirements checklist.
+
+### `handoff complete`
+
+Checks whether a GSD phase can safely prove completion for an OpenSpec change without modifying either source of truth:
+
+```bash
+agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check
+```
+
+The check verifies that the OpenSpec change files exist, the GSD `CONTEXT.md` and `PLAN.md` reference the same change, `VERIFICATION.md` records command evidence, `SUMMARY.md` records completion evidence, and `tasks.md` has no unchecked outcome tasks. This is a read-only bridge; execution logs remain in `.planning/`, while OpenSpec remains the durable contract.
+
 ### `capabilities provision`
 
 Runs the official provisioning commands recorded in `agent-workflow/capabilities.json` and verifies expected local skill paths:
@@ -242,7 +275,8 @@ Checks include:
 - `agent-workflow/policies.json` risk levels, quality gates, and tool-layer metadata.
 - `agent-workflow/phase-wrappers.json` lifecycle inputs, outputs, and required gates.
 - `agent-workflow/verification.json` configured command suite shape.
-- Required OpenSpec, planning, workflow, and handoff templates.
+- Required planning, workflow, and handoff templates.
+- Agent Fabric governed OpenSpec schema files when `openspec/config.yaml` selects `agent-fabric-governed`.
 
 ## Config Shape
 

@@ -881,6 +881,14 @@ test('generate creates Claude, Codex, and Gemini runtime files', () => {
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /demo-api-agent/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Demo controller workspace/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Local Workflow Capabilities/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Requirement Initialization Workflow Trigger/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /初始化需求/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /project-local OpenSpec explore capability/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /project-local OpenSpec propose capability/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /requirements-initialized/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /ready-for-planning/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /agent-fabric handoff start --target \. --change <change-id> --phase <phase-id> --write/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Do not invoke `\$gsd-plan-phase`/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Advance Workflow Trigger/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Advance this Agent Fabric project to the next safe delivery point/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Archive Workflow Trigger/);
@@ -890,6 +898,8 @@ test('generate creates Claude, Codex, and Gemini runtime files', () => {
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Invoke the project-local OpenSpec archive capability/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /If the project-local OpenSpec archive capability is missing, stop/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /agent-fabric handoff archive --target \. --change <change-id> --phase <phase-id> --archive <archive-path> --write/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /openspec validate --all --strict/);
+  assert.doesNotMatch(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Then run `openspec validate --strict`/);
   assert.doesNotMatch(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /equivalent OpenSpec archive command/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Change Loop Contract/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Characterize → Select → Contract → Compile → Prove/);

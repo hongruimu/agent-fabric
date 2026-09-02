@@ -11,6 +11,30 @@ OpenSpec owns durable change contracts: proposal, design, delta specs, and outco
 
 Before implementing a medium or high risk OpenSpec change, create or update a named phase under \`.planning/phases/<phase>/\` and link it to the OpenSpec change. Use \`CONTEXT.md\` and its GSD-native \`<decisions>\` block to carry decision context, and use \`OPEN_SPEC_HANDOFF.md\` to bind source artifacts and boundaries. Let GSD generate or update \`PLAN.md\` from that context, then use \`VERIFICATION.md\` and \`SUMMARY.md\` as execution evidence. Agent Fabric validates the bridge; it does not translate OpenSpec tasks into GSD plans.
 
+## File Ownership
+
+- \`PROJECT.md\`: GSD project brief and working context. It summarizes the project for execution, but it is not the architecture source of truth.
+- \`ROADMAP.md\`: GSD phase backlog and execution queue. ROADMAP is not the architecture source of truth; accepted requirements live in OpenSpec and long-term architecture direction lives in \`docs/architecture/\`.
+- \`STATE.md\`: Agent Fabric bridge state. Update it through \`agent-fabric handoff start\`, \`agent-fabric handoff complete\`, and \`agent-fabric handoff archive\` with \`--write\`.
+- \`phases/<phase>/CONTEXT.md\`: GSD phase context hydrated from the OpenSpec handoff and user request.
+- \`phases/<phase>/OPEN_SPEC_HANDOFF.md\`: Agent Fabric bridge between one OpenSpec change and one GSD phase.
+- \`phases/<phase>/PLAN.md\`: GSD-owned execution plan created from \`CONTEXT.md\` and \`OPEN_SPEC_HANDOFF.md\`.
+- \`phases/<phase>/VERIFICATION.md\`: GSD-owned command evidence and proof records.
+- \`phases/<phase>/SUMMARY.md\`: GSD-owned execution summary and handoff notes.
+- \`phases/<phase>/UAT.md\`: Optional user acceptance notes, required only when the OpenSpec change or GSD plan asks for UAT evidence.
+
+## Advance Workflow Touchpoints
+
+- Before planning or execution, confirm \`ROADMAP.md\` contains the active phase and that \`STATE.md\` points at the same OpenSpec change and GSD phase.
+- If \`ROADMAP.md\` is missing the active phase or contradicts \`STATE.md\`, route to the project-local GSD phase workflow or report ROADMAP drift before execution.
+- During execution, update \`PLAN.md\`, \`VERIFICATION.md\`, and \`SUMMARY.md\` through GSD workflows; do not rewrite OpenSpec facts inside GSD files.
+
+## Archive Workflow Touchpoints
+
+- Before archive, verify \`ROADMAP.md\`, \`STATE.md\`, \`OPEN_SPEC_HANDOFF.md\`, and OpenSpec status agree on the change and phase being archived.
+- After archive, record the archived OpenSpec path through \`agent-fabric handoff archive --write\` and mark the ROADMAP phase completed or archived through the GSD phase workflow.
+- Preserve \`phases/<phase>/\` as execution history unless an explicit GSD archive policy says otherwise.
+
 ## Recommended Flow
 
 1. Create or update \`.planning/phases/<phase>/\` with \`agent-fabric handoff start\`.
@@ -48,11 +72,17 @@ export function renderPlanningState(config: AgentFabricConfig): string {
 export function renderPlanningRoadmap(): string {
   return `# Roadmap
 
+This file is the GSD phase backlog and execution queue. ROADMAP is not the architecture source of truth; use OpenSpec for accepted requirement contracts and \`docs/architecture/\` for durable system direction.
+
 ## Bootstrap
 
 - [x] Initialize Agent Fabric workflow files.
 - [ ] Create first OpenSpec change.
 - [ ] Create first GSD phase for an active OpenSpec change.
+
+## Phase Backlog
+
+- [ ] Add active phases here when a requirement is initialized.
 `;
 }
 

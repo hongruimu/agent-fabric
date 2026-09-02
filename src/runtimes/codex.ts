@@ -27,16 +27,17 @@ function renderRequirementInitializationWorkflowInstructions(): string {
 
 When the user asks to initialize a new requirement or change, including phrases like \`初始化需求\`, \`开始一个新需求\`, \`新建 change\`, \`create a new change\`, or \`turn this idea into requirements\`, treat it as a planning-only request to route intent into OpenSpec before later advancement.
 
-1. Read \`agent-workflow/capabilities.json\`, \`agent-workflow/policies.json\`, \`openspec/config.yaml\`, OpenSpec templates, and \`.planning/STATE.md\` before acting.
+1. Read \`agent-workflow/capabilities.json\`, \`agent-workflow/policies.json\`, \`openspec/config.yaml\`, OpenSpec templates, \`.planning/STATE.md\`, and \`.planning/ROADMAP.md\` before acting.
 2. If another active OpenSpec change is recorded in \`.planning/STATE.md\`, ask one concrete question before creating or switching to a new active change.
 3. If the request is exploratory, direction-setting, or materially ambiguous, invoke the project-local OpenSpec explore capability and stop at \`requirements-clarified\`; do not create a change yet.
 4. If the request is concrete enough to propose a change, invoke the project-local OpenSpec propose capability for \`<change-id>\`; if the project-local OpenSpec propose capability is missing, stop and report the provisioning command from \`agent-workflow/capabilities.json\` instead of hand-writing OpenSpec artifacts.
 5. If the change id is ambiguous, derive a kebab-case candidate and ask for confirmation only when the choice materially affects scope, traceability, or future archive naming.
 6. After proposal creation, run \`openspec validate <change-id> --strict\` and \`openspec status --change <change-id>\`.
 7. Run \`agent-fabric handoff start --target . --change <change-id> --phase <phase-id> --write\`, using \`<phase-id>\` equal to \`<change-id>\` unless the user explicitly names a phase.
-8. Run \`agent-fabric doctor --target .\` and \`agent-fabric generate --target . --runtime codex --check\`.
-9. Report the safe delivery point as \`requirements-initialized\` / \`ready-for-planning\`.
-10. Do not invoke \`$gsd-plan-phase\`, \`$gsd-execute-phase\`, or edit business code from this workflow; planning and execution are handled by the Advance workflow.
+8. Check whether \`.planning/ROADMAP.md\` contains a phase entry for \`<phase-id>\`; if it is missing, route to the project-local GSD phase capability when present, or report the exact ROADMAP entry needed instead of silently editing it.
+9. Run \`agent-fabric doctor --target .\` and \`agent-fabric generate --target . --runtime all --check\` so registry changes cannot leave non-Codex runtime files stale.
+10. Report the safe delivery point as \`requirements-initialized\` / \`ready-for-planning\`.
+11. Do not invoke \`$gsd-plan-phase\`, \`$gsd-execute-phase\`, or edit business code from this workflow; planning and execution are handled by the Advance workflow.
 
 `;
 }
@@ -46,16 +47,17 @@ function renderAdvanceWorkflowInstructions(): string {
 
 When the user asks to advance this Agent Fabric project to the next safe delivery point, including phrases like \`Advance this Agent Fabric project to the next safe delivery point.\`, \`继续推进\`, or \`推进到下一个安全交付点\`, treat it as a request to route to the next safe workflow action.
 
-1. Read \`agent-workflow/capabilities.json\`, \`agent-workflow/policies.json\`, active OpenSpec change files, and \`.planning/STATE.md\` before acting.
+1. Read \`agent-workflow/capabilities.json\`, \`agent-workflow/policies.json\`, active OpenSpec change files, \`.planning/STATE.md\`, and \`.planning/ROADMAP.md\` before acting.
 2. If the active change or project boundary is ambiguous, ask one concrete question instead of guessing.
 3. If a required local capability is missing, stop and report the provisioning command from \`agent-workflow/capabilities.json\`.
-4. If an OpenSpec change exists but the GSD bridge is missing, run \`agent-fabric handoff start --target . --change <change-id> --phase <phase-id> --write\`.
-5. If \`CONTEXT.md\` and \`OPEN_SPEC_HANDOFF.md\` exist but \`PLAN.md\` is missing, invoke \`$gsd-plan-phase\` to create the GSD plan from the handoff context.
-6. If \`PLAN.md\` exists, run \`agent-fabric handoff ready --target . --change <change-id> --phase <phase-id> --check\` before execution. If it fails, route back to \`$gsd-plan-phase\` or plan review instead of executing.
-7. After the ready gate passes, run \`.codex/gsd-core/bin/gsd-tools.cjs query init.execute-phase <phase-id>\` and inspect \`runnable_count\`; when \`runnable_count\` is greater than zero, invoke \`$gsd-execute-phase\` to execute the phase and record evidence.
-8. If execution evidence exists and OpenSpec tasks are complete, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check\`; after it passes, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --write\` to sync \`.planning/STATE.md\`.
-9. If handoff completion is verified and the user did not explicitly ask to archive, report the next safe delivery point as \`ready-to-archive\` and ask whether to archive; do not run OpenSpec archive automatically from \`Advance\` or \`handoff complete\`.
-10. If provider credentials, tokens, network access, or user-only commands are required, stop and give the exact command for the user to run.
+4. If \`.planning/ROADMAP.md\` lacks \`<phase-id>\` or contradicts \`.planning/STATE.md\`, report ROADMAP drift and route to the project-local GSD phase capability or ask for one concrete roadmap decision before execution.
+5. If an OpenSpec change exists but the GSD bridge is missing, run \`agent-fabric handoff start --target . --change <change-id> --phase <phase-id> --write\`.
+6. If \`CONTEXT.md\` and \`OPEN_SPEC_HANDOFF.md\` exist but \`PLAN.md\` is missing, invoke \`$gsd-plan-phase\` to create the GSD plan from the handoff context.
+7. If \`PLAN.md\` exists, run \`agent-fabric handoff ready --target . --change <change-id> --phase <phase-id> --check\` before execution. If it fails, route back to \`$gsd-plan-phase\` or plan review instead of executing.
+8. After the ready gate passes, run \`.codex/gsd-core/bin/gsd-tools.cjs query init.execute-phase <phase-id>\` and inspect \`runnable_count\`; when \`runnable_count\` is greater than zero, invoke \`$gsd-execute-phase\` to execute the phase and record evidence.
+9. If execution evidence exists and OpenSpec tasks are complete, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check\`; after it passes, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --write\` to sync \`.planning/STATE.md\`.
+10. If handoff completion is verified and the user did not explicitly ask to archive, report the next safe delivery point as \`ready-to-archive\` and ask whether to archive; do not run OpenSpec archive automatically from \`Advance\` or \`handoff complete\`.
+11. If provider credentials, tokens, network access, or user-only commands are required, stop and give the exact command for the user to run.
 
 `;
 }
@@ -71,8 +73,9 @@ When the user explicitly asks to archive a completed OpenSpec change using phras
 4. If completion is verified, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --write\` to sync bridge state.
 5. Invoke the project-local OpenSpec archive capability for \`<change-id>\`. If the project-local OpenSpec archive capability is missing, stop and report the provisioning command instead of running a raw archive fallback.
 6. After archive, run \`agent-fabric handoff archive --target . --change <change-id> --phase <phase-id> --archive <archive-path> --write\` using the relative archive path reported by OpenSpec, such as \`archive/YYYY-MM-DD-<change-id>\`.
-7. Then run \`openspec validate --all --strict\`, \`agent-fabric doctor --target .\`, and \`agent-fabric generate --target . --runtime codex --check\`.
-8. Preserve GSD phase artifacts under \`.planning/phases/<phase-id>\` as execution history unless a separate GSD archive policy exists.
+7. Ensure \`.planning/ROADMAP.md\` records \`<phase-id>\` as completed or archived through the project-local GSD phase capability; if it does not, report ROADMAP drift before finalizing archive status.
+8. Then run \`openspec validate --all --strict\`, \`agent-fabric doctor --target .\`, and \`agent-fabric generate --target . --runtime all --check\` so archive cannot finish with generated runtime drift.
+9. Preserve GSD phase artifacts under \`.planning/phases/<phase-id>\` as execution history unless a separate GSD archive policy exists.
 
 `;
 }

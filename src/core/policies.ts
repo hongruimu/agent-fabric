@@ -74,7 +74,7 @@ export function defaultPhaseWrappers(): object {
     version: 1,
     sourceLayers: {
       facts: 'openspec',
-      executionState: '.planning',
+      executionState: '.planning/phases',
       agentBoundaries: 'agent-workflow/agents.json',
       qualityGates: 'agent-workflow/policies.json',
     },
@@ -102,7 +102,7 @@ export function defaultPhaseWrappers(): object {
       },
       {
         id: 'phase3.plan-work',
-        goal: 'Bind accepted OpenSpec outcome tasks to GSD execution context, then let GSD produce ordered steps and verification checkpoints.',
+        goal: 'Bind accepted OpenSpec outcome tasks and decision context to GSD-native phase context, then let GSD produce ordered steps and verification checkpoints.',
         inputs: ['openspec.design', 'openspec.spec_delta'],
         outputs: ['openspec.tasks', '.planning/phases/<phase>/CONTEXT.md', '.planning/phases/<phase>/OPEN_SPEC_HANDOFF.md', '.planning/phases/<phase>/PLAN.md'],
         requiredGates: ['openspec_gsd_handoff', 'planning.implementation_plan'],

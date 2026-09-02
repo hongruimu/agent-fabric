@@ -125,7 +125,7 @@ function writeCompletedChangeAndPhase(
 
   writeFileSync(join(phaseDir, 'CONTEXT.md'), `# Context\n\n## OpenSpec Source\n\n- OpenSpec change: openspec/changes/${change}\n- OpenSpec proposal: openspec/changes/${change}/proposal.md\n- OpenSpec design: openspec/changes/${change}/design.md\n- OpenSpec tasks: openspec/changes/${change}/tasks.md\n`);
   writeFileSync(join(phaseDir, 'OPEN_SPEC_HANDOFF.md'), `# OpenSpec Handoff\n\n## Source Contract\n\n- Change: openspec/changes/${change}\n- Proposal: openspec/changes/${change}/proposal.md\n- Design: openspec/changes/${change}/design.md\n- Specs: openspec/changes/${change}/specs/\n- Tasks: openspec/changes/${change}/tasks.md\n- GSD phase: .planning/phases/${phase}\n`);
-  writeFileSync(join(phaseDir, 'PLAN.md'), `# Plan\n\n## Source OpenSpec Contract\n\n- Change: openspec/changes/${change}\n- Tasks: openspec/changes/${change}/tasks.md\n\n## Execution Decomposition\n\n- [x] Implement navigation.\n`);
+  writeFileSync(join(phaseDir, 'PLAN.md'), `---\nphase: ${phase}\nplan: 01\ntype: execute\nwave: 1\ngenerated_by: gsd-plan-phase\nsource_change: openspec/changes/${change}\nhandoff: .planning/phases/${phase}/OPEN_SPEC_HANDOFF.md\nrisk_class: planning-only\nreview_status: not-required\ndepends_on: []\nfiles_modified: []\nautonomous: true\nrequirements:\n  - add-navigation\nuser_setup: []\nmust_haves:\n  truths: []\n  artifacts: []\n  key_links: []\n---\n\n# Plan\n\n## OpenSpec Coverage\n\n- Goals: add navigation.\n- Non-Goals: no unrelated changes.\n- Success Criteria: navigation evidence is recorded.\n- Guardrails: complete OpenSpec tasks before handoff completion.\n- Boundary: openspec/changes/${change}.\n\n## Source OpenSpec Contract\n\n- Change: openspec/changes/${change}\n- Tasks: openspec/changes/${change}/tasks.md\n\n## Execution Decomposition\n\n- [x] Implement navigation.\n`);
   writeFileSync(join(phaseDir, 'VERIFICATION.md'), overrides.verification ?? '# Verification\n\n## Commands\n\n| Command | Status | Evidence |\n| --- | --- | --- |\n| npm test | passed | 2 tests passed |\n');
   writeFileSync(join(phaseDir, 'SUMMARY.md'), '# Summary\n\n## Completed\n\n- Navigation implemented.\n\n## Changed Files\n\n- src/navigation.ts\n');
 }
@@ -834,6 +834,11 @@ test('init creates generic OpenSpec, GSD, and Superpowers templates', () => {
   assert.match(context, /OpenSpec proposal/);
   assert.match(openSpecHandoff, /Guardrail Source/);
   assert.match(openSpecHandoff, /OpenSpec guardrails: openspec\/changes\/<change-id>\/tasks\.md#change-guardrails/);
+  assert.match(openSpecHandoff, /Change Loop Source/);
+  assert.match(openSpecHandoff, /Change Guardrails, Characterize, Select, Contract, Implementation, Verification, and Architecture Drift Check/);
+  assert.match(openSpecHandoff, /Archive Trigger/);
+  assert.match(openSpecHandoff, /ready-to-archive/);
+  assert.match(openSpecHandoff, /handoff archive --target \. --change <change-id> --phase <phase-id> --archive <archive-path> --write/);
   assert.match(openSpecHandoff, /OpenSpec owns durable requirements and acceptance facts/);
   assert.match(plan, /Agent Fabric does not translate OpenSpec tasks into GSD tasks/);
   assert.match(verification, /OpenSpec Change/);
@@ -876,6 +881,27 @@ test('generate creates Claude, Codex, and Gemini runtime files', () => {
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /demo-api-agent/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Demo controller workspace/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Local Workflow Capabilities/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Advance Workflow Trigger/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Advance this Agent Fabric project to the next safe delivery point/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Archive Workflow Trigger/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /归档 <change-id>/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Do not archive from `Advance`/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Preserve GSD phase artifacts under `\.planning\/phases\/<phase-id>`/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Invoke the project-local OpenSpec archive capability/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /If the project-local OpenSpec archive capability is missing, stop/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /agent-fabric handoff archive --target \. --change <change-id> --phase <phase-id> --archive <archive-path> --write/);
+  assert.doesNotMatch(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /equivalent OpenSpec archive command/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Change Loop Contract/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Characterize → Select → Contract → Compile → Prove/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Compile maps to Implementation/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Prove maps to Verification plus Architecture Drift Check/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /gsd-plan-phase/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /\$gsd-plan-phase/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /gsd-execute-phase/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /\$gsd-execute-phase/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /gsd-tools\.cjs query init\.execute-phase <phase-id>/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /runnable_count/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /agent-fabric handoff complete/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /\.codex\/skills\/gsd-\*/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /\.codex\/skills\/superpowers-\*/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /official provider commands/);
@@ -1032,9 +1058,150 @@ test('handoff complete check validates OpenSpec and GSD completion bridge', () =
   assert.match(output, /OK openspec change openspec\/changes\/add-navigation/);
   assert.match(output, /OK gsd phase \.planning\/phases\/phase-add-navigation/);
   assert.match(output, /OK gsd phase references OpenSpec change/);
+  assert.match(output, /OK gsd pre-execute plan gate/);
   assert.match(output, /OK verification evidence recorded/);
   assert.match(output, /OK openspec tasks complete/);
   assert.match(output, /OK handoff complete check/);
+});
+
+test('handoff complete check accepts escaped pipes in verification commands', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-escaped-pipe-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation', {
+    verification: '# Verification\n\n## Commands\n\n| Command | Status | Evidence |\n| --- | --- | --- |\n| `rg -n "foo\\|bar" src` | passed | pattern matched |\n',
+  });
+
+  const output = run([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.match(output, /OK verification evidence recorded/);
+  assert.match(output, /OK handoff complete check/);
+});
+
+test('handoff ready check validates GSD plan understanding before execution', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-ready-ok-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation');
+
+  const output = run([
+    'handoff', 'ready',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.match(output, /OK gsd pre-execute plan gate/);
+  assert.match(output, /OK handoff ready check/);
+  assert.doesNotMatch(output, /verification evidence recorded/);
+});
+
+test('handoff ready check rejects fallback implementation plans without review', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-ready-review-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation');
+  const planPath = join(target, '.planning/phases/phase-add-navigation/PLAN.md');
+  const plan = readFileSync(planPath, 'utf8')
+    .replace('generated_by: gsd-plan-phase', 'generated_by: codex-fallback')
+    .replace('risk_class: planning-only', 'risk_class: implementation')
+    .replace('review_status: not-required', 'review_status: not-required');
+  writeFileSync(planPath, plan);
+
+  const result = runFailure([
+    'handoff', 'ready',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /fallback implementation plans require review_status: reviewed/);
+});
+
+test('handoff complete write updates planning state after successful checks', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-write-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation');
+
+  const output = run([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--write',
+  ]);
+  const state = readFileSync(join(target, '.planning/STATE.md'), 'utf8');
+
+  assert.match(output, /OK UPDATED \.planning\/STATE\.md|OK \.planning\/STATE\.md/);
+  assert.match(output, /OK handoff complete write/);
+  assert.match(state, /Status:\*\* handoff completed for add-navigation/);
+});
+
+test('handoff archive write records archived state without active change', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-archive-write-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation');
+  run([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--write',
+  ]);
+
+  const output = run([
+    'handoff', 'archive',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--archive', 'archive/2026-09-02-add-navigation',
+    '--write',
+  ]);
+  const state = readFileSync(join(target, '.planning/STATE.md'), 'utf8');
+
+  assert.match(output, /OK handoff archive write/);
+  assert.match(state, /OpenSpec Change:\*\* none/);
+  assert.match(state, /Last Archived Change:\*\* archive\/2026-09-02-add-navigation/);
+  assert.match(state, /Status:\*\* archived add-navigation/);
+  assert.match(state, /GSD Phase:\*\* phase-add-navigation/);
+});
+
+test('handoff start write does not downgrade completed planning state', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-start-completed-state-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation');
+  run([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--write',
+  ]);
+
+  const output = run([
+    'handoff', 'start',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--write',
+  ]);
+  const state = readFileSync(join(target, '.planning/STATE.md'), 'utf8');
+
+  assert.match(output, /OK \.planning\/STATE\.md/);
+  assert.match(state, /Status:\*\* handoff completed for add-navigation/);
+  assert.doesNotMatch(state, /handoff started for add-navigation/);
 });
 
 test('handoff start check previews GSD phase files without writing', () => {
@@ -1107,19 +1274,40 @@ test('handoff start write creates GSD phase linked to OpenSpec change', () => {
   assert.match(output, /WROTE \.planning\/phases\/phase-add-navigation\/OPEN_SPEC_HANDOFF\.md/);
   assert.match(output, /OK handoff start write/);
   assert.match(context, /OpenSpec change: openspec\/changes\/add-navigation/);
+  assert.match(context, /<domain>/);
+  assert.match(context, /<decisions>/);
+  assert.match(context, /<specifics>/);
+  assert.match(context, /## Decision Context/);
+  assert.match(context, /D-GOV-01/);
+  assert.match(context, /Decision status: not-applicable/);
+  assert.match(context, /<canonical_refs>/);
   assert.match(context, /## Request/);
   assert.match(context, /User goal: Start GSD execution phase for openspec\/changes\/add-navigation\./);
-  assert.match(context, /## Target Projects/);
+  assert.match(context, /## Phase Boundary/);
+  assert.match(context, /Target project: workflow planning/);
   assert.match(context, /Write scope: \.planning\/phases\/phase-add-navigation\/\*\*/);
   assert.match(context, /## Constraints/);
   assert.match(handoff, /## Source Contract/);
   assert.match(handoff, /Change: openspec\/changes\/add-navigation/);
   assert.match(handoff, /OpenSpec guardrails: openspec\/changes\/add-navigation\/tasks\.md#change-guardrails/);
+  assert.match(handoff, /OpenSpec loop source: openspec\/changes\/add-navigation\/tasks\.md/);
+  assert.match(handoff, /Decision Context is carried by `CONTEXT\.md` `<decisions>`/);
+  assert.match(handoff, /GSD plan coverage gates can verify decision and capability coverage/);
+  assert.match(handoff, /agent-fabric handoff ready --target \. --change add-navigation --phase phase-add-navigation --check/);
+  assert.doesNotMatch(handoff, /<change-id>|<phase-id>/);
+  assert.match(handoff, /## Archive Trigger/);
+  assert.match(handoff, /ready-to-archive/);
+  assert.match(handoff, /归档 add-navigation/);
+  assert.match(handoff, /handoff archive --target \. --change add-navigation --phase phase-add-navigation --archive <archive-path> --write/);
+  assert.match(handoff, /\.planning\/phases\/phase-add-navigation/);
+  assert.match(handoff, /GSD must map execution and evidence to the loop source, not redefine it/);
   assert.match(handoff, /OpenSpec owns durable requirements and acceptance facts/);
   assert.match(handoff, /GSD owns execution plan, execution state, verification evidence, and summary/);
   assert.match(handoff, /Generate or update a GSD-native `PLAN\.md` from this handoff context/);
   assert.equal(handoff.match(/## Tool Boundary/g)?.length, 1);
   assert.equal(handoff.match(/## Guardrail Source/g)?.length, 1);
+  assert.equal(handoff.match(/## Change Loop Source/g)?.length, 1);
+  assert.equal(handoff.match(/## Archive Trigger/g)?.length, 1);
   assert.doesNotMatch(handoff, /- \[ \] Characterize behavior\./);
   assert.doesNotMatch(handoff, /- \[ \] Verify completion\./);
   assert.match(state, /OpenSpec Change:\*\* add-navigation/);
@@ -1157,10 +1345,14 @@ test('handoff start write appends bridge to existing unlinked phase', () => {
   assert.match(output, /WROTE \.planning\/phases\/phase-add-navigation\/OPEN_SPEC_HANDOFF\.md/);
   assert.match(context, /Existing context/);
   assert.match(context, /OpenSpec change: openspec\/changes\/add-navigation/);
+  assert.match(context, /## Decision Context/);
+  assert.match(context, /<specifics>/);
   assert.match(plan, /Existing plan/);
   assert.doesNotMatch(plan, /Tasks: openspec\/changes\/add-navigation\/tasks\.md/);
   assert.match(handoff, /Change: openspec\/changes\/add-navigation/);
   assert.match(handoff, /OpenSpec guardrails: openspec\/changes\/add-navigation\/tasks\.md#change-guardrails/);
+  assert.match(handoff, /OpenSpec loop source: openspec\/changes\/add-navigation\/tasks\.md/);
+  assert.match(handoff, /Decision Context is carried by `CONTEXT\.md` `<decisions>`/);
 });
 
 test('handoff start write hydrates OpenSpec handoff from project template', () => {
@@ -1183,6 +1375,7 @@ test('handoff start write hydrates OpenSpec handoff from project template', () =
   assert.match(handoff, /Keep this project-specific guidance/);
   assert.match(handoff, /Change: openspec\/changes\/add-navigation/);
   assert.match(handoff, /OpenSpec guardrails: openspec\/changes\/add-navigation\/tasks\.md#change-guardrails/);
+  assert.match(handoff, /OpenSpec loop source: openspec\/changes\/add-navigation\/tasks\.md/);
   assert.match(handoff, /Completion check: agent-fabric handoff complete --target \. --change add-navigation --phase phase-add-navigation --check/);
   assert.match(handoff, /## Tool Boundary/);
 });
@@ -1211,6 +1404,7 @@ test('handoff start write hydrates existing unlinked OpenSpec handoff without du
   assert.match(handoff, /Change: openspec\/changes\/add-navigation/);
   assert.equal(handoff.match(/## Source Contract/g)?.length, 1);
   assert.equal(handoff.match(/## Guardrail Source/g)?.length, 1);
+  assert.equal(handoff.match(/## Change Loop Source/g)?.length, 1);
   assert.equal(handoff.match(/## Tool Boundary/g)?.length, 1);
   assert.equal(handoff.match(/## Required GSD Action/g)?.length, 1);
   assert.equal(handoff.match(/## Completion Gate/g)?.length, 1);
@@ -1232,6 +1426,26 @@ test('handoff complete check rejects missing execution evidence', () => {
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /ERROR \.planning\/phases\/phase-add-navigation\/VERIFICATION\.md must record at least one command result/);
+});
+
+test('handoff complete check rejects failed verification command status', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-failed-evidence-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation', {
+    verification: '# Verification\n\n## Commands\n\n| Command | Status | Evidence |\n| --- | --- | --- |\n| npm test | failed | 1 test failed |\n',
+  });
+
+  const result = runFailure([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--check',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERROR \.planning\/phases\/phase-add-navigation\/VERIFICATION\.md command result statuses must be passed, ok, or success/);
 });
 
 test('handoff complete check rejects missing OpenSpec handoff bridge', () => {

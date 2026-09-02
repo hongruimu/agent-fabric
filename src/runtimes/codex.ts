@@ -6,7 +6,52 @@ export function renderCodexFiles(registry: Registry): GeneratedFile[] {
 }
 
 function renderCodexInstructions(registry: Registry): string {
-  return `# AGENTS.md\n\n> Generated from \`agent-workflow/agents.json\`. Do not edit by hand; run \`agent-fabric generate --runtime codex\` after changing the registry.\n\n## Scope\n\n${registry.workflow.scope}\n\n## Source Of Truth\n\n${sourceList(registry.workflow.sourceOfTruth)}\n\n## Runtime Rules\n\n${bulletList(registry.workflow.runtimeRules)}\n\n## Local Workflow Capabilities\n\n- Workflow capability contracts live in \`agent-workflow/capabilities.json\`.\n- Use project-local OpenSpec Codex skills under \`.agents/skills/openspec-*\` for OpenSpec proposal, spec, task, and archive work when they are present.\n- Use project-local GSD Codex skills under \`.codex/skills/gsd-*\` for phase planning, execution loops, context capture, and verification handoffs when they are present.\n- Use project-local Superpowers Codex skills under \`.codex/skills/superpowers-*\` for brainstorming, implementation planning, TDD, review, and verification gates when they are present.\n- Provision or refresh workflow skills with the official provider commands recorded in \`agent-workflow/capabilities.json\`; do not vendor or reimplement OpenSpec, GSD, or Superpowers skill content in this file.\n- If a required local capability is missing, stop and report the missing capability and provisioning command instead of silently substituting global skills or hand-written workflow logic.\n\n## Project Boundaries\n\n${projectSections(registry)}\n`;
+  return `# AGENTS.md\n\n> Generated from \`agent-workflow/agents.json\`. Do not edit by hand; run \`agent-fabric generate --runtime codex\` after changing the registry.\n\n## Scope\n\n${registry.workflow.scope}\n\n## Source Of Truth\n\n${sourceList(registry.workflow.sourceOfTruth)}\n\n## Runtime Rules\n\n${bulletList(registry.workflow.runtimeRules)}\n\n## Local Workflow Capabilities\n\n- Workflow capability contracts live in \`agent-workflow/capabilities.json\`.\n- Use project-local OpenSpec Codex skills under \`.agents/skills/openspec-*\` for OpenSpec proposal, spec, task, and archive work when they are present.\n- Use project-local GSD Codex skills under \`.codex/skills/gsd-*\` for phase planning, execution loops, context capture, and verification handoffs when they are present.\n- Use project-local Superpowers Codex skills under \`.codex/skills/superpowers-*\` for brainstorming, implementation planning, TDD, review, and verification gates when they are present.\n- Provision or refresh workflow skills with the official provider commands recorded in \`agent-workflow/capabilities.json\`; do not vendor or reimplement OpenSpec, GSD, or Superpowers skill content in this file.\n- If a required local capability is missing, stop and report the missing capability and provisioning command instead of silently substituting global skills or hand-written workflow logic.\n\n${renderAdvanceWorkflowInstructions()}${renderArchiveWorkflowInstructions()}## Project Boundaries\n\n${projectSections(registry)}\n`;
+}
+
+function renderAdvanceWorkflowInstructions(): string {
+  return `## Change Loop Contract
+
+- Every advanced change must preserve this loop: Characterize → Select → Contract → Compile → Prove.
+- Compile maps to Implementation in OpenSpec task sections.
+- Prove maps to Verification plus Architecture Drift Check in OpenSpec task sections.
+- OpenSpec \`tasks.md\` owns the durable loop and guardrail checklist.
+- GSD \`PLAN.md\`, \`VERIFICATION.md\`, and \`SUMMARY.md\` execute the loop and record evidence; they must not redefine OpenSpec facts.
+- Agent Fabric validates bridge state and drift; it does not replace OpenSpec, generate GSD plans, or execute GSD work.
+
+## Advance Workflow Trigger
+
+When the user asks to advance this Agent Fabric project to the next safe delivery point, including phrases like \`Advance this Agent Fabric project to the next safe delivery point.\`, \`继续推进\`, or \`推进到下一个安全交付点\`, treat it as a request to route to the next safe workflow action.
+
+1. Read \`agent-workflow/capabilities.json\`, \`agent-workflow/policies.json\`, active OpenSpec change files, and \`.planning/STATE.md\` before acting.
+2. If the active change or project boundary is ambiguous, ask one concrete question instead of guessing.
+3. If a required local capability is missing, stop and report the provisioning command from \`agent-workflow/capabilities.json\`.
+4. If an OpenSpec change exists but the GSD bridge is missing, run \`agent-fabric handoff start --target . --change <change-id> --phase <phase-id> --write\`.
+5. If \`CONTEXT.md\` and \`OPEN_SPEC_HANDOFF.md\` exist but \`PLAN.md\` is missing, invoke \`$gsd-plan-phase\` to create the GSD plan from the handoff context.
+6. If \`PLAN.md\` exists, run \`agent-fabric handoff ready --target . --change <change-id> --phase <phase-id> --check\` before execution. If it fails, route back to \`$gsd-plan-phase\` or plan review instead of executing.
+7. After the ready gate passes, run \`.codex/gsd-core/bin/gsd-tools.cjs query init.execute-phase <phase-id>\` and inspect \`runnable_count\`; when \`runnable_count\` is greater than zero, invoke \`$gsd-execute-phase\` to execute the phase and record evidence.
+8. If execution evidence exists and OpenSpec tasks are complete, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check\`; after it passes, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --write\` to sync \`.planning/STATE.md\`.
+9. If handoff completion is verified and the user did not explicitly ask to archive, report the next safe delivery point as \`ready-to-archive\` and ask whether to archive; do not run OpenSpec archive automatically from \`Advance\` or \`handoff complete\`.
+10. If provider credentials, tokens, network access, or user-only commands are required, stop and give the exact command for the user to run.
+
+`;
+}
+
+function renderArchiveWorkflowInstructions(): string {
+  return `## Archive Workflow Trigger
+
+When the user explicitly asks to archive a completed OpenSpec change using phrases like \`归档 <change-id>\`, \`正式归档 <change-id>\`, or \`archive <change-id>\`, treat it as a request to run the OpenSpec archive flow for that change.
+
+1. Do not archive from \`Advance\`, \`继续推进\`, or \`handoff complete\`; those may only report \`ready-to-archive\` after handoff completion is verified.
+2. Before archiving, run \`openspec validate <change-id> --strict\` and inspect OpenSpec status for the change.
+3. Run \`agent-fabric handoff ready --target . --change <change-id> --phase <phase-id> --check\` and \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check\`.
+4. If completion is verified, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --write\` to sync bridge state.
+5. Invoke the project-local OpenSpec archive capability for \`<change-id>\`. If the project-local OpenSpec archive capability is missing, stop and report the provisioning command instead of running a raw archive fallback.
+6. After archive, run \`agent-fabric handoff archive --target . --change <change-id> --phase <phase-id> --archive <archive-path> --write\` using the relative archive path reported by OpenSpec, such as \`archive/YYYY-MM-DD-<change-id>\`.
+7. Then run \`openspec validate --strict\`, \`agent-fabric doctor --target .\`, and \`agent-fabric generate --target . --runtime codex --check\`.
+8. Preserve GSD phase artifacts under \`.planning/phases/<phase-id>\` as execution history unless a separate GSD archive policy exists.
+
+`;
 }
 
 function projectSections(registry: Registry): string {

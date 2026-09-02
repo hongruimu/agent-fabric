@@ -161,6 +161,7 @@ export type ParsedArgs = {
   target?: string;
   change?: string;
   phase?: string;
+  archive?: string;
   from?: InspectImporter;
   runtime?: Runtime;
   agent?: string;

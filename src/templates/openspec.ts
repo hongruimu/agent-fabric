@@ -210,6 +210,13 @@ Summarize the behavior, contract, or workflow change.
 
 - <criterion>
 
+## Visual Diff Hard Gate
+
+- Required: yes | no
+- Reason: required for output-affecting \`packages/project-generator/**\` changes or any generator capability, visual-fidelity, or mismatch-improvement claim; \`no\` is allowed only when generated page output cannot change.
+- Required evidence when \`yes\`: generated project artifacts, browser render evidence, target and generated screenshots, visual diff or mismatch report, threshold, viewport, command, timestamp, and artifact paths.
+- Blocking rule: skipped, pending, blocked, unavailable, deferred, or follow-up visual diff evidence blocks handoff completion, ready-to-archive, capability completion, promotion, and mismatch-improvement claims.
+
 ## Drift Expectations
 
 - Architecture docs expected to change:
@@ -262,6 +269,7 @@ Use \`N/A + reason\` for steps that do not apply. Do not leave a step blank.
 
 - Verification commands or skipped-check rationale:
 - Evidence to capture:
+- Visual diff hard gate: required | not-applicable; if required, list generation, browser render, target screenshot, generated screenshot, visual diff/mismatch report, threshold, viewport, command, timestamp, and artifact paths. Skipped or follow-up visual diff evidence blocks completion.
 - Regression, holdout, or hard-guard expectations:
 
 ## Contracts
@@ -277,6 +285,7 @@ Use \`N/A + reason\` for steps that do not apply. Do not leave a step blank.
 - OpenSpec specs requiring updates:
 - Agent registry or required reads requiring updates:
 - Evidence, baseline, or artifact policy requiring updates:
+- Effect drift status: for output-affecting generator changes, verify capability and mismatch claims match fresh browser screenshot and visual diff evidence.
 - Accepted drift, if any, with reason and follow-up:
 
 ## Alternatives Considered
@@ -307,6 +316,7 @@ export function renderOpenSpecTasksTemplate(): string {
 - [ ] Forbidden behavior has a test, or an explicit N/A reason is recorded.
 - [ ] Affected templates, policies, docs, and current project replay were checked when relevant.
 - [ ] Completion claims are backed by fresh verification evidence.
+- [ ] Visual diff hard gate is classified as required or not-applicable; if required, skipped or follow-up visual diff evidence blocks completion.
 
 ## Characterize
 
@@ -335,6 +345,8 @@ export function renderOpenSpecTasksTemplate(): string {
 ## Verification
 
 - [ ] Run project checks and verify command output is captured in the linked GSD \`VERIFICATION.md\` or skipped with a reason.
+- [ ] For output-affecting \`packages/project-generator/**\` changes, record generated project artifacts, browser render evidence, target and generated screenshots, and visual diff or mismatch report with threshold, viewport, command, timestamp, and artifact paths.
+- [ ] Verify unit tests, OpenSpec validation, Agent Fabric doctor, and generated-runtime drift checks are not used as substitutes for required visual diff evidence.
 - [ ] Verify generated artifacts have no drift and record the exact comparison or generation command used.
 - [ ] Record completion evidence and verify it is sufficient to support completion claims.
 
@@ -343,6 +355,7 @@ export function renderOpenSpecTasksTemplate(): string {
 - [ ] Confirm implementation still matches relevant architecture docs, or update the docs.
 - [ ] Confirm \`AGENTS.md\` required reads still match \`agent-workflow/agents.json\`, or regenerate them.
 - [ ] Confirm specs, docs, code, evidence, and baselines are synchronized, or record accepted drift with follow-up.
+- [ ] Confirm effect drift is absent: output-affecting generator claims are backed by fresh visual diff evidence, or the change is explicitly non-output with a reason.
 - [ ] Confirm skipped checks include a reason.
 `;
 }

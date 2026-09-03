@@ -263,6 +263,8 @@ export function renderPlanningOpenSpecHandoffTemplate(): string {
 - OpenSpec loop source: openspec/changes/<change-id>/tasks.md
 - Required loop sections: Change Guardrails, Characterize, Select, Contract, Implementation, Verification, and Architecture Drift Check.
 - GSD must map execution and evidence to the loop source, not redefine it.
+- Visual Diff Hard Gate is part of Prove for output-affecting \`packages/project-generator/**\` changes and for any generator capability, visual-fidelity, or mismatch-improvement claim.
+- Skipped, pending, blocked, unavailable, deferred, or follow-up visual diff evidence blocks handoff completion, ready-to-archive, capability completion, promotion, and mismatch-improvement claims when the gate is required.
 
 ## Decision Governance Source
 
@@ -287,6 +289,8 @@ Do not mark OpenSpec tasks complete before matching evidence exists.
 Run \`agent-fabric handoff ready --target . --change <change-id> --phase <phase-id> --check\` before executing the plan; route back to GSD planning or review if it fails.
 
 ## Completion Gate
+
+Before running completion, confirm required visual diff evidence exists or the gate is explicitly not-applicable because generated page output cannot change.
 
 Run:
 
@@ -379,6 +383,22 @@ export function renderPlanningVerificationTemplate(): string {
 
 - Runtime:
 - Result:
+
+## Visual Diff Hard Gate
+
+- Required: yes | no
+- Reason:
+- Generation evidence:
+- Browser render evidence:
+- Target screenshot:
+- Generated screenshot:
+- Visual diff or mismatch report:
+- Threshold:
+- Viewport:
+- Command:
+- Timestamp:
+- Result:
+- Blocking status: pass | blocked | not-applicable
 
 ## Completion Evidence
 

@@ -19,6 +19,7 @@ export function collectHandoffCompleteReport(target: string, change: string, pha
 
   checkOpenSpecTasksComplete(target, report, tasksPath);
   checkVerificationEvidence(target, report, verificationPath);
+  checkVisualDiffHardGate(target, report, changePath, phasePath, tasksPath, verificationPath);
   checkSummaryEvidence(target, report, summaryPath);
 
   if (report.errors.length === 0) {
@@ -61,7 +62,13 @@ export function collectHandoffReadyReport(target: string, change: string, phase:
 }
 
 export function collectHandoffArchiveReport(target: string, change: string, phase: string, archivePath: string, mode: HandoffMode): DoctorReport {
-  const report: DoctorReport = { errors: [], ok: [] };
+  const activeChangePath = `openspec/changes/${change}`;
+  const archivedChangePath = `openspec/changes/${archivePath}`;
+  const report = existsSync(join(target, activeChangePath))
+    ? collectHandoffCompleteReport(target, change, phase, 'check')
+    : collectArchivedHandoffCompleteReport(target, change, phase, archivedChangePath);
+  if (report.errors.length > 0) return report;
+
   const phasePath = `.planning/phases/${phase}`;
 
   requireFiles(target, report, [phasePath]);
@@ -75,6 +82,44 @@ export function collectHandoffArchiveReport(target: string, change: string, phas
   }
 
   if (report.errors.length === 0) report.ok.push(`handoff archive ${mode}`);
+  return report;
+}
+
+function collectArchivedHandoffCompleteReport(target: string, change: string, phase: string, archivedChangePath: string): DoctorReport {
+  const report: DoctorReport = { errors: [], ok: [] };
+  const activeChangePath = `openspec/changes/${change}`;
+  const phasePath = `.planning/phases/${phase}`;
+  const tasksPath = `${archivedChangePath}/tasks.md`;
+  const contextPath = `${phasePath}/CONTEXT.md`;
+  const planPath = `${phasePath}/PLAN.md`;
+  const verificationPath = `${phasePath}/VERIFICATION.md`;
+  const summaryPath = `${phasePath}/SUMMARY.md`;
+  const openSpecHandoffPath = `${phasePath}/OPEN_SPEC_HANDOFF.md`;
+
+  requireFiles(target, report, [
+    `${archivedChangePath}/proposal.md`,
+    `${archivedChangePath}/design.md`,
+    tasksPath,
+    contextPath,
+    openSpecHandoffPath,
+    planPath,
+    verificationPath,
+    summaryPath,
+  ]);
+  if (report.errors.length > 0) return report;
+
+  report.ok.push(`archived openspec change ${archivedChangePath}`);
+  report.ok.push(`gsd phase ${phasePath}`);
+
+  checkPhaseReferencesChange(target, report, activeChangePath, contextPath, planPath);
+  checkStartBridgeReferencesChange(target, report, activeChangePath, contextPath, openSpecHandoffPath);
+  checkPlanReadiness(target, report, activeChangePath, phasePath, planPath);
+  checkOpenSpecTasksComplete(target, report, tasksPath);
+  checkVerificationEvidence(target, report, verificationPath);
+  checkVisualDiffHardGate(target, report, archivedChangePath, phasePath, tasksPath, verificationPath);
+  checkSummaryEvidence(target, report, summaryPath);
+
+  if (report.errors.length === 0) report.ok.push('handoff complete archived check');
   return report;
 }
 
@@ -246,6 +291,59 @@ function checkVerificationEvidence(target: string, report: DoctorReport, verific
   report.ok.push('verification evidence recorded');
 }
 
+function checkVisualDiffHardGate(
+  target: string,
+  report: DoctorReport,
+  changePath: string,
+  phasePath: string,
+  tasksPath: string,
+  verificationPath: string,
+): void {
+  const proposal = readOptionalFile(target, `${changePath}/proposal.md`);
+  const design = readOptionalFile(target, `${changePath}/design.md`);
+  const tasks = readFileSync(join(target, tasksPath), 'utf8');
+  const plan = readOptionalFile(target, `${phasePath}/PLAN.md`);
+  const verification = readFileSync(join(target, verificationPath), 'utf8');
+  const combinedChange = `${proposal}\n${design}\n${tasks}\n${plan}`;
+  const gateRequired = visualDiffHardGateRequired(combinedChange);
+
+  if (!gateRequired) {
+    report.ok.push('visual diff hard gate not required');
+    return;
+  }
+
+  const gateSection = extractMarkdownSection(verification, 'Visual Diff Hard Gate');
+  if (!gateSection) {
+    report.errors.push(`${verificationPath} must include ## Visual Diff Hard Gate for output-affecting project-generator changes`);
+    return;
+  }
+
+  const missingEvidence = requiredVisualDiffEvidenceFields().filter((field) => !hasVisualDiffEvidenceField(gateSection, field));
+  if (missingEvidence.length > 0) {
+    report.errors.push(`${verificationPath} Visual Diff Hard Gate is missing evidence for ${missingEvidence.join(', ')}`);
+    return;
+  }
+
+  if (hasBlockingVisualDiffStatus(gateSection)) {
+    report.errors.push(`${phasePath} has blocked, pending, skipped, unavailable, deferred, or follow-up visual diff evidence; report effect-evidence-required instead of handoff complete`);
+    return;
+  }
+
+  const result = extractListValue(gateSection, 'Result');
+  if (!result || !isPassingCommandStatus(result)) {
+    report.errors.push(`${verificationPath} Visual Diff Hard Gate must record a passing result`);
+    return;
+  }
+
+  const blockingStatus = extractListValue(gateSection, 'Blocking status');
+  if (!blockingStatus || !isPassingVisualDiffBlockingStatus(blockingStatus)) {
+    report.errors.push(`${verificationPath} Visual Diff Hard Gate must record Blocking status: pass`);
+    return;
+  }
+
+  report.ok.push('visual diff hard gate satisfied');
+}
+
 function checkSummaryEvidence(target: string, report: DoctorReport, summaryPath: string): void {
   const summary = readFileSync(join(target, summaryPath), 'utf8');
   if (!hasSummaryEntry(summary)) {
@@ -266,6 +364,79 @@ function commandResultStatuses(content: string): string[] {
     if (cells[0] && cells[1]) statuses.push(cells[1]);
   }
   return statuses;
+}
+
+function visualDiffHardGateRequired(content: string): boolean {
+  const lower = content.toLowerCase();
+  if (/visual diff hard gate[\s\S]{0,500}required:\s*yes\b/i.test(content)) return true;
+  const projectGeneratorScoped = lower.includes('packages/project-generator/**')
+    || lower.includes('packages/project-generator/');
+  if (lower.includes('packages/project-generator/src/')) return true;
+  const outputAffectingSignal = lower.includes('output-affecting')
+    || lower.includes('generated page output')
+    || lower.includes('rendering')
+    || lower.includes('html')
+    || lower.includes('css')
+    || lower.includes('assets')
+    || lower.includes('layout')
+    || lower.includes('typography')
+    || lower.includes('components');
+  if (projectGeneratorScoped && outputAffectingSignal) return true;
+  if (lower.includes('generator capability')
+    || lower.includes('visual-fidelity')
+    || lower.includes('visual fidelity')
+    || lower.includes('mismatch improvement')
+    || lower.includes('mismatch-improvement')) return true;
+  if (/visual diff hard gate[\s\S]{0,500}required:\s*(no|not-applicable|n\/a)\b/i.test(content)) return false;
+  return false;
+}
+
+function requiredVisualDiffEvidenceFields(): string[] {
+  return [
+    'Generation evidence',
+    'Browser render evidence',
+    'Target screenshot',
+    'Generated screenshot',
+    'Visual diff or mismatch report',
+    'Threshold',
+    'Viewport',
+    'Command',
+    'Timestamp',
+    'Result',
+    'Blocking status',
+  ];
+}
+
+function hasVisualDiffEvidenceField(section: string, field: string): boolean {
+  const pattern = new RegExp(`^-\\s*${escapeRegExp(field)}:\\s*(.+)$`, 'im');
+  const match = pattern.exec(section);
+  if (!match) return false;
+  const value = match[1].trim();
+  return Boolean(value) && !isMissingVisualDiffValue(value);
+}
+
+function hasBlockingVisualDiffStatus(content: string): boolean {
+  return requiredVisualDiffEvidenceFields()
+    .map((field) => extractListValue(content, field))
+    .filter((value): value is string => Boolean(value))
+    .some((value) => isBlockingVisualDiffValue(value));
+}
+
+function isPassingVisualDiffBlockingStatus(status: string): boolean {
+  return /^pass(?:ed)?$/i.test(status.trim());
+}
+
+function isBlockingVisualDiffValue(value: string): boolean {
+  return /^(pending|blocked|skipped|unavailable|deferred|follow-up|follow up|todo|tbd|n\/a|not-applicable|none|fail|failed|failure|error)$/i.test(value.trim());
+}
+
+function isMissingVisualDiffValue(value: string): boolean {
+  return /^(todo|tbd|n\/a|not-applicable|none)$/i.test(value.trim());
+}
+
+function readOptionalFile(target: string, path: string): string {
+  const absolutePath = join(target, path);
+  return existsSync(absolutePath) ? readFileSync(absolutePath, 'utf8') : '';
 }
 
 function splitMarkdownTableRow(line: string): string[] {

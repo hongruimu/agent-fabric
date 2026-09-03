@@ -18,6 +18,7 @@ export function defaultPolicies(): object {
       'OpenSpec tasks are outcome-level contracts, not execution logs.',
       'Medium and high risk changes must create or update a GSD phase before implementation, or record an explicit N/A reason.',
       'Runtime instructions are generated artifacts, not the source of truth.',
+      'Output-affecting project-generator changes require fresh visual diff evidence before handoff completion, ready-to-archive, or mismatch-improvement claims.',
     ],
     tooling: {
       openspec: {
@@ -64,6 +65,15 @@ export function defaultPolicies(): object {
       'verification.before_completion': {
         purpose: 'Run configured checks before claiming completion.',
         evidence: 'Record command output or a clear reason verification could not run.',
+      },
+      'verification.visual_diff_hard_gate': {
+        purpose: 'Block completion for output-affecting project-generator changes until visual diff evidence proves the rendered effect.',
+        evidence: 'Record generated project artifacts, browser render evidence, target and generated screenshots, visual diff or mismatch report, threshold, viewport, command, timestamp, and result.',
+        blockingRules: [
+          'Unit tests, OpenSpec validation, Agent Fabric doctor, and generated-runtime checks cannot substitute for visual diff evidence.',
+          'Skipped, pending, blocked, unavailable, deferred, or follow-up visual diff evidence blocks handoff completion, ready-to-archive, capability completion, promotion, and mismatch-improvement claims.',
+          'The gate may be not-applicable only when generated page output cannot change and the reason is recorded.',
+        ],
       },
     },
   };

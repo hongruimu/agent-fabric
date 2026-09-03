@@ -15,6 +15,8 @@ function renderChangeLoopContract(): string {
 - Every advanced change must preserve this loop: Characterize → Select → Contract → Compile → Prove.
 - Compile maps to Implementation in OpenSpec task sections.
 - Prove maps to Verification plus Architecture Drift Check in OpenSpec task sections.
+- Visual Diff Hard Gate is part of Prove for output-affecting \`project-generator\` changes and any generator capability, visual-fidelity, or mismatch-improvement claim.
+- Unit tests, OpenSpec validation, Agent Fabric doctor, generated-runtime checks, or follow-up notes cannot replace required visual diff evidence.
 - OpenSpec \`tasks.md\` owns the durable loop and guardrail checklist.
 - GSD \`PLAN.md\`, \`VERIFICATION.md\`, and \`SUMMARY.md\` execute the loop and record evidence; they must not redefine OpenSpec facts.
 - Agent Fabric validates bridge state and drift; it does not replace OpenSpec, generate GSD plans, or execute GSD work.
@@ -55,9 +57,11 @@ When the user asks to advance this Agent Fabric project to the next safe deliver
 6. If \`CONTEXT.md\` and \`OPEN_SPEC_HANDOFF.md\` exist but \`PLAN.md\` is missing, invoke \`$gsd-plan-phase\` to create the GSD plan from the handoff context.
 7. If \`PLAN.md\` exists, run \`agent-fabric handoff ready --target . --change <change-id> --phase <phase-id> --check\` before execution. If it fails, route back to \`$gsd-plan-phase\` or plan review instead of executing.
 8. After the ready gate passes, run \`.codex/gsd-core/bin/gsd-tools.cjs query init.execute-phase <phase-id>\` and inspect \`runnable_count\`; when \`runnable_count\` is greater than zero, invoke \`$gsd-execute-phase\` to execute the phase and record evidence.
-9. If execution evidence exists and OpenSpec tasks are complete, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check\`; after it passes, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --write\` to sync \`.planning/STATE.md\`.
-10. If handoff completion is verified and the user did not explicitly ask to archive, report the next safe delivery point as \`ready-to-archive\` and ask whether to archive; do not run OpenSpec archive automatically from \`Advance\` or \`handoff complete\`.
-11. If provider credentials, tokens, network access, or user-only commands are required, stop and give the exact command for the user to run.
+9. For output-affecting \`project-generator\` changes, verify \`VERIFICATION.md\` contains generated project artifacts, browser render evidence, target and generated screenshots, visual diff or mismatch report, threshold, viewport, command, timestamp, and passing result before handoff completion.
+10. If required visual diff evidence is missing, skipped, pending, blocked, unavailable, or deferred, report the next safe delivery point as \`effect-evidence-required\`; do not run \`handoff complete --write\` and do not report \`ready-to-archive\`.
+11. If execution evidence exists, OpenSpec tasks are complete, and any required Visual Diff Hard Gate is satisfied, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check\`; after it passes, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --write\` to sync \`.planning/STATE.md\`.
+12. If handoff completion is verified and the user did not explicitly ask to archive, report the next safe delivery point as \`ready-to-archive\` and ask whether to archive; do not run OpenSpec archive automatically from \`Advance\` or \`handoff complete\`.
+13. If provider credentials, tokens, network access, or user-only commands are required, stop and give the exact command for the user to run.
 
 `;
 }
@@ -69,7 +73,7 @@ When the user explicitly asks to archive a completed OpenSpec change using phras
 
 1. Do not archive from \`Advance\`, \`继续推进\`, or \`handoff complete\`; those may only report \`ready-to-archive\` after handoff completion is verified.
 2. Before archiving, run \`openspec validate <change-id> --strict\` and inspect OpenSpec status for the change.
-3. Run \`agent-fabric handoff ready --target . --change <change-id> --phase <phase-id> --check\` and \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check\`.
+3. Run \`agent-fabric handoff ready --target . --change <change-id> --phase <phase-id> --check\` and \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --check\`; output-affecting \`project-generator\` changes must pass the Visual Diff Hard Gate before archive.
 4. If completion is verified, run \`agent-fabric handoff complete --target . --change <change-id> --phase <phase-id> --write\` to sync bridge state.
 5. Invoke the project-local OpenSpec archive capability for \`<change-id>\`. If the project-local OpenSpec archive capability is missing, stop and report the provisioning command instead of running a raw archive fallback.
 6. After archive, run \`agent-fabric handoff archive --target . --change <change-id> --phase <phase-id> --archive <archive-path> --write\` using the relative archive path reported by OpenSpec, such as \`archive/YYYY-MM-DD-<change-id>\`.

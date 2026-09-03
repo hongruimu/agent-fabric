@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -1202,6 +1202,41 @@ test('handoff archive write records archived state without active change', () =>
   assert.match(state, /GSD Phase:\*\* phase-add-navigation/);
 });
 
+test('handoff archive write accepts an already archived OpenSpec change', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-archive-after-openspec-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'add-navigation', 'phase-add-navigation');
+  run([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--write',
+  ]);
+  mkdirSync(join(target, 'openspec/changes/archive'), { recursive: true });
+  renameSync(
+    join(target, 'openspec/changes/add-navigation'),
+    join(target, 'openspec/changes/archive/2026-09-02-add-navigation')
+  );
+
+  const output = run([
+    'handoff', 'archive',
+    '--target', target,
+    '--change', 'add-navigation',
+    '--phase', 'phase-add-navigation',
+    '--archive', 'archive/2026-09-02-add-navigation',
+    '--write',
+  ]);
+  const state = readFileSync(join(target, '.planning/STATE.md'), 'utf8');
+
+  assert.match(output, /OK archived openspec change openspec\/changes\/archive\/2026-09-02-add-navigation/);
+  assert.match(output, /OK handoff complete archived check/);
+  assert.match(output, /OK handoff archive write/);
+  assert.match(state, /OpenSpec Change:\*\* none/);
+  assert.match(state, /Last Archived Change:\*\* archive\/2026-09-02-add-navigation/);
+});
+
 test('handoff start write does not downgrade completed planning state', () => {
   const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-start-completed-state-'));
   const configPath = writeConfig(target);
@@ -1510,6 +1545,138 @@ test('handoff complete check rejects unchecked OpenSpec tasks', () => {
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /ERROR openspec\/changes\/add-navigation\/tasks\.md has 1 unchecked task/);
+});
+
+test('handoff complete check rejects output-affecting generator changes without visual diff evidence', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-visual-diff-missing-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'improve-generator', 'phase-improve-generator', {
+    tasks: '# Tasks\n\n- [x] Modify `packages/project-generator/**` rendering.\n- [x] Visual Diff Hard Gate required.\n',
+  });
+  writeFileSync(join(target, 'openspec/changes/improve-generator/proposal.md'), '# Proposal\n\n## Problem\n\nModify `packages/project-generator/**` rendering.\n\n## Visual Diff Hard Gate\n\n- Required: yes\n');
+
+  const result = runFailure([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'improve-generator',
+    '--phase', 'phase-improve-generator',
+    '--check',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERROR \.planning\/phases\/phase-improve-generator\/VERIFICATION\.md must include ## Visual Diff Hard Gate/);
+});
+
+test('handoff complete check rejects output-affecting generator changes even when gate is marked not applicable', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-visual-diff-bypass-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'improve-generator', 'phase-improve-generator', {
+    tasks: '# Tasks\n\n- [x] Modify `packages/project-generator/**` rendering.\n- [x] Visual Diff Hard Gate marked not-applicable.\n',
+  });
+  writeFileSync(join(target, 'openspec/changes/improve-generator/proposal.md'), '# Proposal\n\n## Problem\n\nModify `packages/project-generator/**` rendering.\n\n## Visual Diff Hard Gate\n\n- Required: no\n- Reason: claimed not applicable.\n');
+
+  const result = runFailure([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'improve-generator',
+    '--phase', 'phase-improve-generator',
+    '--check',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERROR \.planning\/phases\/phase-improve-generator\/VERIFICATION\.md must include ## Visual Diff Hard Gate/);
+});
+
+test('handoff complete check detects output-affecting generator files from the GSD plan', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-visual-diff-plan-files-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'improve-generator', 'phase-improve-generator', {
+    tasks: '# Tasks\n\n- [x] Implement internal change.\n- [x] Verify completion.\n',
+  });
+  const planPath = join(target, '.planning/phases/phase-improve-generator/PLAN.md');
+  const plan = readFileSync(planPath, 'utf8').replace('files_modified: []', 'files_modified:\n  - packages/project-generator/src/index.ts');
+  writeFileSync(planPath, plan);
+
+  const result = runFailure([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'improve-generator',
+    '--phase', 'phase-improve-generator',
+    '--check',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERROR \.planning\/phases\/phase-improve-generator\/VERIFICATION\.md must include ## Visual Diff Hard Gate/);
+});
+
+test('handoff complete check rejects failed visual diff results', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-visual-diff-failed-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'improve-generator', 'phase-improve-generator', {
+    tasks: '# Tasks\n\n- [x] Modify `packages/project-generator/**` rendering.\n- [x] Visual Diff Hard Gate recorded.\n',
+    verification: '# Verification\n\n## Commands\n\n| Command | Status | Evidence |\n| --- | --- | --- |\n| npm test | passed | 2 tests passed |\n\n## Visual Diff Hard Gate\n\n- Required: yes\n- Reason: output-affecting generator change.\n- Generation evidence: artifacts/generated-project\n- Browser render evidence: passed render smoke\n- Target screenshot: artifacts/target.png\n- Generated screenshot: artifacts/generated.png\n- Visual diff or mismatch report: artifacts/diff.json\n- Threshold: 0.01\n- Viewport: 1440x900\n- Command: npm run workflow:experiment-01:reuse-source\n- Timestamp: 2026-09-03T00:00:00.000Z\n- Result: failed\n- Blocking status: pass\n',
+  });
+  writeFileSync(join(target, 'openspec/changes/improve-generator/proposal.md'), '# Proposal\n\n## Problem\n\nModify `packages/project-generator/**` rendering.\n\n## Visual Diff Hard Gate\n\n- Required: yes\n');
+
+  const result = runFailure([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'improve-generator',
+    '--phase', 'phase-improve-generator',
+    '--check',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERROR \.planning\/phases\/phase-improve-generator has blocked, pending, skipped, unavailable, deferred, or follow-up visual diff evidence/);
+});
+
+test('handoff archive check rejects changes that have not passed completion gates', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-archive-visual-diff-bypass-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'improve-generator', 'phase-improve-generator', {
+    tasks: '# Tasks\n\n- [x] Modify `packages/project-generator/**` rendering.\n- [x] Visual Diff Hard Gate required.\n',
+  });
+  writeFileSync(join(target, 'openspec/changes/improve-generator/proposal.md'), '# Proposal\n\n## Problem\n\nModify `packages/project-generator/**` rendering.\n\n## Visual Diff Hard Gate\n\n- Required: yes\n');
+
+  const result = runFailure([
+    'handoff', 'archive',
+    '--target', target,
+    '--change', 'improve-generator',
+    '--phase', 'phase-improve-generator',
+    '--archive', 'archive/2026-09-03-improve-generator',
+    '--write',
+  ]);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ERROR \.planning\/phases\/phase-improve-generator\/VERIFICATION\.md must include ## Visual Diff Hard Gate/);
+});
+
+test('handoff complete check accepts output-affecting generator changes with visual diff evidence', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-visual-diff-present-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'improve-generator', 'phase-improve-generator', {
+    tasks: '# Tasks\n\n- [x] Modify `packages/project-generator/**` rendering.\n- [x] Visual Diff Hard Gate passed.\n',
+    verification: '# Verification\n\n## Commands\n\n| Command | Status | Evidence |\n| --- | --- | --- |\n| npm test | passed | 2 tests passed |\n\n## Visual Diff Hard Gate\n\n- Required: yes\n- Reason: output-affecting generator change.\n- Generation evidence: artifacts/generated-project\n- Browser render evidence: browser-render-ok\n- Target screenshot: artifacts/target.png\n- Generated screenshot: artifacts/generated.png\n- Visual diff or mismatch report: artifacts/diff.json\n- Threshold: 0.01\n- Viewport: 1440x900\n- Command: npm run workflow:experiment-01:reuse-source\n- Timestamp: 2026-09-03T00:00:00.000Z\n- Result: passed\n- Blocking status: pass\n',
+  });
+  writeFileSync(join(target, '.planning/phases/phase-improve-generator/SUMMARY.md'), '# Summary\n\n## Completed\n\n- Visual diff passed.\n\n## Follow-Up\n\n- None.\n');
+  writeFileSync(join(target, 'openspec/changes/improve-generator/proposal.md'), '# Proposal\n\n## Problem\n\nModify `packages/project-generator/**` rendering.\n\n## Visual Diff Hard Gate\n\n- Required: yes\n');
+
+  const output = run([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'improve-generator',
+    '--phase', 'phase-improve-generator',
+    '--check',
+  ]);
+
+  assert.match(output, /OK visual diff hard gate satisfied/);
+  assert.match(output, /OK handoff complete check/);
 });
 
 test('doctor accepts legacy workflow sources without capabilities', () => {

@@ -1,4 +1,4 @@
-import type { WorkflowSource } from '../types.ts';
+import type { WorkflowSource, WorkflowTrigger } from '../types.ts';
 
 export function bulletList(values: string[], code = false): string {
   return values.map((value) => code ? `- \`${value}\`` : `- ${value}`).join('\n');
@@ -30,4 +30,13 @@ export function sourceList(sources: WorkflowSource[]): string {
 
 export function indentedSourceList(sources: WorkflowSource[]): string {
   return sourceList(sources).split('\n').map((line) => `  ${line}`).join('\n') + '\n';
+}
+
+export function renderWorkflowTriggers(triggers: WorkflowTrigger[] = []): string {
+  if (triggers.length === 0) return '';
+  return triggers.map((trigger) => `## ${trigger.title}\n\n${trigger.when}\n\n${numberedList(trigger.steps)}\n\n`).join('');
+}
+
+function numberedList(values: string[]): string {
+  return values.map((value, index) => `${index + 1}. ${value}`).join('\n');
 }

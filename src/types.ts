@@ -18,6 +18,13 @@ export interface WorkflowConfig {
   scope?: string;
   sourceOfTruth?: WorkflowSource[];
   runtimeRules?: string[];
+  triggers?: WorkflowTrigger[];
+}
+
+export interface WorkflowTrigger {
+  title: string;
+  when: string;
+  steps: string[];
 }
 
 export interface WorkflowSource {
@@ -138,6 +145,7 @@ export interface Registry {
     scope: string;
     sourceOfTruth: WorkflowSource[];
     runtimeRules: string[];
+    triggers: WorkflowTrigger[];
   };
   defaults: {
     deviationPolicy: string;

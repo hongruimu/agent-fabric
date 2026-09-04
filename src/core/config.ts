@@ -350,7 +350,7 @@ function collectWorkflowReport(value: unknown, path: string, report: DoctorRepor
     return;
   }
 
-  requireOnlyKnownKeys(value, path, ['scope', 'sourceOfTruth', 'runtimeRules'], report);
+  requireOnlyKnownKeys(value, path, ['scope', 'sourceOfTruth', 'runtimeRules', 'triggers'], report);
   const workflow = value as unknown as WorkflowConfig;
   if (workflow.scope !== undefined && (typeof workflow.scope !== 'string' || workflow.scope.length === 0)) {
     report.errors.push(`${path}.scope must be a non-empty string`);
@@ -378,6 +378,27 @@ function collectWorkflowReport(value: unknown, path: string, report: DoctorRepor
         if (source.description !== undefined && (typeof source.description !== 'string' || source.description.length === 0)) {
           report.errors.push(`${sourcePath}.description must be a non-empty string`);
         }
+      }
+    }
+  }
+  if (workflow.triggers !== undefined) {
+    if (!Array.isArray(workflow.triggers)) {
+      report.errors.push(`${path}.triggers must be an array`);
+    } else {
+      for (const [index, trigger] of workflow.triggers.entries()) {
+        const triggerPath = `${path}.triggers.${index}`;
+        if (!isRecord(trigger)) {
+          report.errors.push(`${triggerPath} must be an object`);
+          continue;
+        }
+        requireOnlyKnownKeys(trigger, triggerPath, ['title', 'when', 'steps'], report);
+        if (typeof trigger.title !== 'string' || trigger.title.length === 0) {
+          report.errors.push(`${triggerPath}.title must be a non-empty string`);
+        }
+        if (typeof trigger.when !== 'string' || trigger.when.length === 0) {
+          report.errors.push(`${triggerPath}.when must be a non-empty string`);
+        }
+        requireOptionalStringArray(trigger.steps, `${triggerPath}.steps`, report);
       }
     }
   }
@@ -550,6 +571,7 @@ function buildWorkflow(config: AgentFabricConfig): Registry['workflow'] {
       'Run verification commands before claiming completion.',
       'If generated runtime files drift, run agent-fabric generate and agent-fabric generate --check.',
     ],
+    triggers: config.workflow?.triggers ?? [],
   };
 }
 

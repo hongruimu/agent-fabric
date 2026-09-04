@@ -55,6 +55,16 @@ function writeConfig(dir: string): string {
         'Confirm the selected project before editing implementation files.',
         'Ask the controller to split cross-project work before changing protected scopes.',
       ],
+      triggers: [
+        {
+          title: 'Issue Analysis Workflow Trigger',
+          when: 'When the user asks for `问题分析`, treat it as a request to apply the project issue-analysis protocol before proposing fixes.',
+          steps: [
+            'Read the project issue-analysis governance document before acting.',
+            'Classify the issue and identify affected gates before proposing fixes.',
+          ],
+        },
+      ],
     },
     projects: [
       {
@@ -889,6 +899,13 @@ test('generate creates Claude, Codex, and Gemini runtime files', () => {
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /demo-api-agent/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Demo controller workspace/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Local Workflow Capabilities/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Issue Analysis Workflow Trigger/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /问题分析/);
+  assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Classify the issue and identify affected gates/);
+  assert.match(readFileSync(join(target, 'GEMINI.md'), 'utf8'), /Issue Analysis Workflow Trigger/);
+  assert.match(readFileSync(join(target, 'GEMINI.md'), 'utf8'), /问题分析/);
+  assert.match(readFileSync(join(target, '.claude/agents/demo-web-agent.md'), 'utf8'), /Issue Analysis Workflow Trigger/);
+  assert.match(readFileSync(join(target, '.claude/agents/demo-web-agent.md'), 'utf8'), /问题分析/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /Requirement Initialization Workflow Trigger/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /初始化需求/);
   assert.match(readFileSync(join(target, 'AGENTS.md'), 'utf8'), /project-local OpenSpec explore capability/);
@@ -1587,6 +1604,27 @@ test('handoff complete check rejects output-affecting generator changes even whe
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /ERROR \.planning\/phases\/phase-improve-generator\/VERIFICATION\.md must include ## Visual Diff Hard Gate/);
+});
+
+test('handoff complete check accepts governance-only generator capability references marked not applicable', () => {
+  const target = mkdtempSync(join(tmpdir(), 'agent-fabric-handoff-complete-governance-generator-reference-'));
+  const configPath = writeConfig(target);
+  run(['init', '--config', configPath, '--target', target]);
+  writeCompletedChangeAndPhase(target, 'governance-protocol', 'phase-governance-protocol', {
+    tasks: '# Tasks\n\n- [x] Document generator capability governance protocol.\n- [x] Verify non-output scope.\n',
+  });
+  writeFileSync(join(target, 'openspec/changes/governance-protocol/proposal.md'), '# Proposal\n\n## Problem\n\nDocument how agents should analyze generator capability governance issues without changing generated page output.\n\n## Visual Diff Hard Gate\n\n- Required: no\n- Reason: workflow governance only; no packages/project-generator implementation files change.\n');
+
+  const output = run([
+    'handoff', 'complete',
+    '--target', target,
+    '--change', 'governance-protocol',
+    '--phase', 'phase-governance-protocol',
+    '--check',
+  ]);
+
+  assert.match(output, /OK visual diff hard gate not required/);
+  assert.match(output, /OK handoff complete check/);
 });
 
 test('handoff complete check detects output-affecting generator files from the GSD plan', () => {

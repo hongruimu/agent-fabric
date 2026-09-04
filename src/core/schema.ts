@@ -106,6 +106,20 @@ export const agentFabricConfigSchema = {
           },
         },
         runtimeRules: stringArray('Runtime-level operating rules shared by all generated agent instructions.'),
+        triggers: {
+          type: 'array',
+          description: 'Optional workflow trigger sections rendered into runtime instructions.',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['title', 'when', 'steps'],
+            properties: {
+              title: { type: 'string', minLength: 1 },
+              when: { type: 'string', minLength: 1 },
+              steps: stringArray('Ordered actions agents must follow when the trigger matches.'),
+            },
+          },
+        },
       },
     },
     capabilities: {

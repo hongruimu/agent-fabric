@@ -369,9 +369,10 @@ function commandResultStatuses(content: string): string[] {
 function visualDiffHardGateRequired(content: string): boolean {
   const lower = content.toLowerCase();
   if (/visual diff hard gate[\s\S]{0,500}required:\s*yes\b/i.test(content)) return true;
+  if (outputAffectingProjectGeneratorPath(content)) return true;
+  if (/visual diff hard gate[\s\S]{0,500}required:\s*(no|not-applicable|n\/a)\b/i.test(content)) return false;
   const projectGeneratorScoped = lower.includes('packages/project-generator/**')
     || lower.includes('packages/project-generator/');
-  if (lower.includes('packages/project-generator/src/')) return true;
   const outputAffectingSignal = lower.includes('output-affecting')
     || lower.includes('generated page output')
     || lower.includes('rendering')
@@ -387,8 +388,13 @@ function visualDiffHardGateRequired(content: string): boolean {
     || lower.includes('visual fidelity')
     || lower.includes('mismatch improvement')
     || lower.includes('mismatch-improvement')) return true;
-  if (/visual diff hard gate[\s\S]{0,500}required:\s*(no|not-applicable|n\/a)\b/i.test(content)) return false;
   return false;
+}
+
+function outputAffectingProjectGeneratorPath(content: string): boolean {
+  if (content.toLowerCase().includes('packages/project-generator/src/')) return true;
+  return /(?:^|\b)(?:modify|modifies|modified|change|changes|changed|touch|touches|touched|update|updates|updated|implement|implements|implemented|files_modified:)\b[\s\S]{0,160}`?packages\/project-generator\//i.test(content)
+    && !/(?:does not|do not|no)\s+(?:modify|change|touch)\s+`?packages\/project-generator\//i.test(content);
 }
 
 function requiredVisualDiffEvidenceFields(): string[] {

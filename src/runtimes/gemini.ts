@@ -1,12 +1,12 @@
 import type { GeneratedFile, Registry } from '../types.ts';
-import { bulletList, indentedBullets, indentedVerificationBullets, sourceList } from './helpers.ts';
+import { bulletList, indentedBullets, indentedVerificationBullets, renderWorkflowTriggers, sourceList } from './helpers.ts';
 
 export function renderGeminiFiles(registry: Registry): GeneratedFile[] {
   return [['GEMINI.md', renderGeminiInstructions(registry)]];
 }
 
 function renderGeminiInstructions(registry: Registry): string {
-  return `# GEMINI.md\n\n> Generated from \`agent-workflow/agents.json\`. Do not edit by hand; run \`agent-fabric generate --runtime gemini\` after changing the registry.\n\n## Scope\n\n${registry.workflow.scope}\n\n## Source Of Truth\n\n${sourceList(registry.workflow.sourceOfTruth)}\n\n## Operating Rules\n\n${bulletList(registry.workflow.runtimeRules)}\n\n## Project Boundaries\n\n${projectSections(registry)}\n`;
+  return `# GEMINI.md\n\n> Generated from \`agent-workflow/agents.json\`. Do not edit by hand; run \`agent-fabric generate --runtime gemini\` after changing the registry.\n\n## Scope\n\n${registry.workflow.scope}\n\n## Source Of Truth\n\n${sourceList(registry.workflow.sourceOfTruth)}\n\n## Operating Rules\n\n${bulletList(registry.workflow.runtimeRules)}\n\n${renderWorkflowTriggers(registry.workflow.triggers)}## Project Boundaries\n\n${projectSections(registry)}\n`;
 }
 
 function projectSections(registry: Registry): string {

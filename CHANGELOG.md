@@ -6,9 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-10-08
+
 ### Added
 
+- Add declarative workflow capability provisioning with runtime-specific provider selection.
+- Add an OpenSpec-to-GSD handoff bridge covering change start, readiness, completion, and archive workflows.
+- Add generated requirement initialization workflows and governed planning roadmap updates.
+- Add configurable workflow triggers to generated Claude, Codex, and Gemini runtime instructions.
+
+### Changed
+
+- Pin workflow capability providers for deterministic provisioning.
+- Require Node.js 24 for package execution and development.
 - Document package boundaries between Fabric, Adapters, and Blueprints for the governed requirement-to-feature loop.
+- Link the package documentation site from the project documentation.
+
+### Fixed
+
+- Make capability provisioning noninteractive for automated workflows.
+- Allow archive handoff to record changes after OpenSpec has moved them into the archive directory.
 
 ## [0.2.0] - 2026-08-14
 
